@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }} # 다시 실행해도 항상 최신 준비본을 올린다
       - name: 검사하고 게시하기
         env:
           GH_TOKEN: ${{ github.token }}
@@ -38,5 +40,5 @@ jobs:
           grep -qi "$CERT" certs.txt || fail "우리사이 서명 키로 만든 파일이 아니에요."
           "$tools/aapt2" dump badging "$apk" > badging.txt
           grep -q "^package: name='$APP_ID' versionCode='[0-9]*' versionName='$version'" badging.txt || fail "APK 안의 버전이나 앱 ID가 $version 과 달라요."
-          gh release create "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" --notes-file release/notes.md --latest
+          gh release create "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" --title "$tag" --notes-file release/notes.md --latest
           echo "### $tag 을 올렸어요"$'\n'"휴대폰에서 우리사이+ 앱을 열면 업데이트 안내가 떠요." >> "$GITHUB_STEP_SUMMARY"
