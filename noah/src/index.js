@@ -4,7 +4,7 @@ import { DurableObject } from 'cloudflare:workers'
 
 const CAP = 10, DAY = 864e5, KEEP = 60 * DAY, COOKIE = '__Host-noah'
 const ID = /^[a-z0-9_]{4,16}$/, KEY = /^[A-Za-z0-9+/]{43}=$/, CODE = /^[A-HJ-NP-Z2-9]{5}$/, NICK = /^[가-힣A-Za-z0-9]{2,8}$/
-const OWNER_ONLY = ['전설', '운영자', '관리자', '노아', 'gm', 'admin'] // 서버 주인만 쓸 수 있는 닉네임
+const OWNER_ONLY = ['전설', '악마', '운영자', '관리자', '노아', 'gm', 'admin'] // 서버 주인만 쓸 수 있는 닉네임
 const enc = new TextEncoder()
 const hex = b => Array.from(new Uint8Array(b), v => v.toString(16).padStart(2, '0')).join('')
 const rnd = n => hex(crypto.getRandomValues(new Uint8Array(n)))
@@ -69,8 +69,8 @@ export class Hub extends DurableObject {
   first(id) { if (this.ctx.storage.kv.get('owner')) return false; this.ctx.storage.kv.put('owner', id); return true }
   isOwner(id) { return this.ctx.storage.kv.get('owner') === id }
   claim(nick, id, old) {
-    const k = nick.toLowerCase(); if (OWNER_ONLY.includes(k) && !this.isOwner(id)) return 'reserved'
-    const r = this.sql.exec('SELECT id FROM names WHERE k=?', k).toArray()[0]; if (r && r.id !== id) return 'taken'
+    const k = nick.toLowerCase(), r = this.sql.exec('SELECT id FROM names WHERE k=?', k).toArray()[0]; if (r && r.id !== id) return 'taken'
+    if (!r && OWNER_ONLY.includes(k) && !this.isOwner(id)) return 'reserved'
     if (old) this.sql.exec('DELETE FROM names WHERE k=? AND id=?', old.toLowerCase(), id)
     this.sql.exec('INSERT OR REPLACE INTO names(k,id) VALUES(?,?)', k, id); return ''
   }
