@@ -1,5 +1,5 @@
 // 노아 온라인 : 로그인, 캐릭터 저장, 실시간 방 연결. 서버는 같은 주소의 /api 와 /ws 이다
-const VER=4,Srv={me:null,sid:'',rev:0,data:'',dirty:0,busy:0,at:0,stop:'',err:''}
+const VER=5,Srv={me:null,sid:'',rev:0,data:'',dirty:0,busy:0,at:0,stop:'',err:''}
 let gotHero;Srv.hero=new Promise(ok=>gotHero=ok)
 async function call(p,b){let r=await fetch('/api/'+p,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{cache:'no-store'}),d=null;try{d=await r.json()}catch(e){}return d||{err:'server'}}
 // 비밀번호는 이 폰 안에서만 쓰고, 여러 번 갈아 만든 열쇠만 보낸다
@@ -19,11 +19,13 @@ const leaving=()=>{bak();push(1)};addEventListener('pagehide',leaving);document.
 function halt(why){if(Srv.stop)return;Srv.stop=why;Link.quit();lobbyK='';show('halt')}
 // ── 실시간 방
 const Link={ws:null,c:'',o:0,p:'',l:[],try:0,h:0,pf:[],ev:[],list:[],listAt:0,wait:null,
- row(a,me){return {peer:a[0],kind:'viewer',sameTab:me,isMe:me,guest:false,presence:this.c?{c:this.c,n:a[1],u:a[2],t:a[3],o:this.o}:{}}},
+ row(a,me){return {peer:a[0],kind:'viewer',sameTab:me,isMe:me,guest:false,presence:this.c?{c:this.c,n:a[1],u:a[2],t:a[3],o:this.o,v:a[4]?1:0}:{}}},
  peers(){let m=this.l.find(a=>a[0]===this.p)||[this.p||'me',Srv.me?Srv.me.nick:'',Srv.me?Srv.me.pid:'',0];return [this.row(m,true),...this.l.filter(a=>a[0]!==this.p).map(a=>this.row(a,false))]},
- fire(){let l=this.peers();for(let f of this.pf)f({peers:l})},
+ raw(s){let w=this.ws;if(w&&w.readyState===1&&this.c){w.send(s);return true}return false},
+ fire(){if(self.Talk)Talk.sync();let l=this.peers();for(let f of this.pf)f({peers:l})},
  dial(c,o){return new Promise((ok,no)=>{let w=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/'+c+'?o='+(o?1:0)),t=setTimeout(()=>{try{w.close()}catch(e){}no({code:'fail'})},9000),up=0;this.ws=w
   w.onmessage=e=>{let m=e.data;if(this.ws!==w||typeof m!=='string')return;this.seen=Date.now();let k=m[0];if(k==='e'){let d;try{d=JSON.parse(m.slice(9))}catch(x){return}for(let f of this.ev)f({peer:m.slice(1,9),kind:'viewer',sameTab:false,data:d});return}
+   if(k==='c'||k==='C'||k==='n'||k==='t'){if(self.Talk)Talk.hear(k,m);return}
    if(k==='h'){try{let d=JSON.parse(m.slice(1));this.p=d.p;this.o=d.o}catch(x){}return}
    if(k==='l'){try{this.l=JSON.parse(m.slice(1))}catch(x){return}if(!up){up=1;clearTimeout(t);this.c=c;this.try=0;ok()}this.fire()}}
   w.onclose=e=>{clearTimeout(t);if(this.ws!==w)return;this.ws=null;this.l=[];if(e.code===4002)return halt('moved');if(!up)return no({code:e.code===4001?'full':'fail'});this.fire();this.again()}})},
@@ -71,4 +73,4 @@ self.NoahViews={
 self.NoahAfter=v=>{if(v==='hero'){heroMark();heroDraw()}}
 // ── 시작 : 로그인돼 있는지 먼저 묻고, 기록을 받은 뒤에 게임을 읽는다
 async function online(){let v='login';try{let r=await call('me');if(r.err)v='down';else if(r.in){Srv.me=r;Srv.sid=r.sid;Srv.rev=r.rev;Srv.data=r.save||'';let b=null;try{b=JSON.parse(localStorage.getItem(bakK())||'null')}catch(e){}if(b&&b.dirty&&b.sid&&b.sid===r.prev&&typeof b.data==='string'&&b.data[0]==='{'){Srv.data=b.data;Srv.dirty=1}bak();v=r.nick?'':'hero'}}catch(e){v='down'}
- await new Promise((ok,no)=>{let e=document.createElement('script');e.src='game.js';e.onload=ok;e.onerror=no;document.body.append(e)});document.body.classList.add('ready');if(v)return show(v);gotHero();if(!hunt.level())return show('hero');start0();Srv.seen=Date.now();news(Srv.me)}
+ await new Promise((ok,no)=>{let e=document.createElement('script');e.src='game.js';e.onload=ok;e.onerror=no;document.body.append(e)});document.body.classList.add('ready');Talk.init();if(v)return show(v);gotHero();if(!hunt.level())return show('hero');start0();Srv.seen=Date.now();news(Srv.me)}

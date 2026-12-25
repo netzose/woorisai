@@ -13,7 +13,7 @@ const same = (a, b) => { const x = enc.encode(a), y = enc.encode(b); return x.le
 const json = (o, status = 200, head = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...head } })
 const cookie = (v, age) => ({ 'set-cookie': COOKIE + '=' + v + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + age })
 const near = { locationHint: 'apac' }
-const VER = 4 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
+const VER = 5 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
 // 핫타임 : 이 닉네임만 모든 플레이어에게 보낼 수 있다. 닉네임은 겹칠 수 없고 서버가 확인한다
 const HOT_BY = ['전설', '악마']
 function cleanHot(g) {
@@ -23,6 +23,10 @@ function cleanHot(g) {
   if (Number.isSafeInteger(g.o) && g.o > Date.now() && g.o < Date.now() + 2 * DAY) o.o = g.o
   return Object.keys(o.a).length || o.h ? o : null
 }
+
+// 거친 말은 가린다. 사이에 점이나 숫자를 끼워도 찾는다
+const BAD = ['시발', '씨발', '씨팔', '시팔', 'ㅅㅂ', 'ㅆㅂ', '병신', 'ㅂㅅ', '개새끼', '새끼', '좆', '존나', '졸라', '지랄', '미친년', '미친놈', '썅', '창녀', '걸레년', '니애미', '느금마', '엠창', '보지', '자지', '섹스', 'fuck', 'shit', 'bitch', 'porn'].map(w => new RegExp(Array.from(w).join('[\\s0-9.,*_~^!-]*'), 'gi'))
+const clean = t => { t = String(t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069]/g, ' ').replace(/\s+/g, ' ').trim(); t = Array.from(t).slice(0, 80).join(''); for (const r of BAD) t = t.replace(r, '♥♥'); return t }
 
 // ───── 계정 하나마다 하나 : 비밀번호 확인, 접속 표, 캐릭터 기록
 export class Account extends DurableObject {
@@ -57,6 +61,8 @@ export class Account extends DurableObject {
     const s = this.kv.get('save'); if (rev !== (s ? s.rev : 0) + 1) return { err: 'rev', rev: s ? s.rev : 0 }
     this.kv.put('save', { rev, data, at: Date.now() }); return { ok: 1, rev, born: me.at }
   }
+  // 음성 중계 열쇠는 로그인한 사람에게만, 10분에 스무 번까지 준다
+  async ice(token) { const me = await this.who(token); if (!me || !me.nick) return 'login'; const t = Date.now(); this.iced = (this.iced || []).filter(v => t - v < 6e5); if (this.iced.length >= 20) return 'slow'; this.iced.push(t); return '' }
   setNick(nick) { const m = this.kv.get('me'); if (!m) return; this.kv.put('me', { ...m, nick }) }
   async setKey(token, old, key, ip) {
     if (!await this.who(token)) return { err: 'login' }
@@ -94,14 +100,16 @@ export class Hub extends DurableObject {
   hots(q) { return this.sql.exec('SELECT q,at,n,d FROM hots WHERE q>? AND at>? ORDER BY q LIMIT 60', q, Date.now() - 7 * DAY).toArray() }
   people() { return this.sql.exec('SELECT count(*) AS n FROM names').one().n }
   room(c, k, n) { if (k > 0) this.sql.exec('INSERT OR REPLACE INTO rooms(c,k,n,at) VALUES(?,?,?,?)', c, k, n, Date.now()); else this.sql.exec('DELETE FROM rooms WHERE c=?', c) }
+  // 음성으로 한 달에 쓴 양(바이트)을 어림한다. 무료 1,000GB 를 넘기 전에 멈춘다
+  voice(n) { const k = 'vo:' + new Date().toISOString().slice(0, 7), v = (this.ctx.storage.kv.get(k) || 0) + n; if (n) this.ctx.storage.kv.put(k, v); return v < 85e10 }
   rooms() { return this.sql.exec('SELECT c,k,n FROM rooms WHERE at>? ORDER BY k>=? , k DESC, at LIMIT 20', Date.now() - 2e5, CAP).toArray() }
 }
 
 // ───── 방 하나마다 하나 : 들어온 사람의 소식을 나머지에게 그대로 전한다. 이름은 서버가 아는 것만 쓴다
 export class Room extends DurableObject {
-  constructor(ctx, env) { super(ctx, env); this.rate = new Map(); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')) }
+  constructor(ctx, env) { super(ctx, env); this.rate = new Map(); this.talk = []; ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')) }
   all() { const l = []; for (const w of this.ctx.getWebSockets()) { const a = w.deserializeAttachment(); if (a && w.readyState === 1) l.push([w, a]) } return l.sort((a, b) => a[1].t - b[1].t) }
-  tell() { const l = this.all(), s = 'l' + JSON.stringify(l.map(([, a]) => [a.p, a.n, a.u, a.t])); for (const [w] of l) try { w.send(s) } catch (e) {} }
+  tell() { const l = this.all(), s = 'l' + JSON.stringify(l.map(([, a]) => [a.p, a.n, a.u, a.t, a.v ? 1 : 0])); for (const [w] of l) try { w.send(s) } catch (e) {} }
   async report() { const l = this.all(), c = this.ctx.storage.kv.get('c'); if (c && this.ctx.storage.kv.get('o') && this.said !== (this.said = l.length + '|' + (l[0]?.[1].n || '') + '|' + Math.floor(Date.now() / 9e4))) await this.env.HUB.get(this.env.HUB.idFromName('hub'), near).room(c, l.length, l[0]?.[1].n || '') }
   async fetch(req) {
     const h = req.headers, [client, ws] = Object.values(new WebSocketPair()), u = h.get('x-u'), kv = this.ctx.storage.kv
@@ -111,22 +119,28 @@ export class Room extends DurableObject {
     if (l.length - mine.length >= CAP) { ws.accept(); ws.close(4001, 'full'); return new Response(null, { status: 101, webSocket: client }) }
     if (l.length === mine.length && !mine.length) { kv.put('c', h.get('x-c')); kv.put('o', h.get('x-o') === '1') }
     const a = { p: rnd(4), n: decodeURIComponent(h.get('x-n')), u, t: mine.length ? mine[0][1].t : Date.now(), t0: Date.now() }
-    this.ctx.acceptWebSocket(ws); ws.serializeAttachment(a); ws.send('h' + JSON.stringify({ p: a.p, o: kv.get('o') ? 1 : 0 })); this.tell()
+    this.ctx.acceptWebSocket(ws); ws.serializeAttachment(a); ws.send('h' + JSON.stringify({ p: a.p, o: kv.get('o') ? 1 : 0 })); this.tell(); { const t = Date.now(), old = this.talk.filter(m => t - m[4] < 6e5); if (old.length) ws.send('C' + JSON.stringify(old)) }
     if (await this.ctx.storage.getAlarm() == null) await this.ctx.storage.setAlarm(Date.now() + 4e4)
     this.ctx.waitUntil(this.report()); return new Response(null, { status: 101, webSocket: client })
   }
   webSocketMessage(ws, m) {
-    if (typeof m !== 'string' || m.length > 4600 || m[0] !== 'e') return
-    const a = ws.deserializeAttachment(); if (!a) return
-    const t = Date.now(), r = this.rate.get(a.p) || { n: 90, t }; r.n = Math.min(90, r.n + (t - r.t) * .045); r.t = t; this.rate.set(a.p, r); if (r.n < 1) return; r.n--
-    const s = 'e' + a.p + m.slice(1); for (const w of this.ctx.getWebSockets()) if (w !== ws && w.readyState === 1) try { w.send(s) } catch (e) {}
+    if (typeof m !== 'string' || m.length > 9000) return
+    const a = ws.deserializeAttachment(), k = m[0]; if (!a || k === 'e' && m.length > 4600) return
+    const t = Date.now(), r = this.rate.get(a.p) || { n: 90, c: 5, t }; r.n = Math.min(90, r.n + (t - r.t) * .045); r.c = Math.min(5, r.c + (t - r.t) * .0008); r.t = t; this.rate.set(a.p, r); if (r.n < 1) return; r.n--
+    if (k === 'e') { const s = 'e' + a.p + m.slice(1); for (const w of this.ctx.getWebSockets()) if (w !== ws && w.readyState === 1) try { w.send(s) } catch (e) {} return }
+    // 채팅 : 보낸 사람 이름은 서버가 붙인다. 5개를 한꺼번에 보내면 잠깐 쉬어야 한다
+    if (k === 'c') { const s = clean(m.slice(1, 400)); if (!s) return; if (r.c < 1) return ws.send('n' + '조금 천천히 보내 주세요.'); r.c--; const o = [a.p, a.n, a.u, s, t]; this.talk.push(o); if (this.talk.length > 30) this.talk.shift(); const d = 'c' + JSON.stringify(o); for (const [w] of this.all()) try { w.send(d) } catch (e) {} return }
+    // 음성에 들어오고 나감
+    if (k === 'v') { const v = m[1] === '1' ? 1 : 0; if (a.v !== v) { ws.serializeAttachment({ ...a, v }); this.tell() } return }
+    // 음성 연결에 필요한 말은 그 사람에게만 전한다. 둘 다 음성에 들어와 있어야 한다
+    if (k === 't' && a.v) { const to = m.slice(1, 9); for (const [w, b] of this.all()) if (b.p === to && b.v) try { w.send('t' + a.p + m.slice(9)) } catch (e) {} }
   }
   async gone(ws) { const a = ws.deserializeAttachment(); if (a) { this.rate.delete(a.p); ws.serializeAttachment(null) } this.tell(); await this.report() }
   async webSocketClose(ws, code) { try { ws.close(code === 1005 || code === 1006 ? 1000 : code) } catch (e) {} await this.gone(ws) }
   async webSocketError(ws) { await this.gone(ws) }
   // 터널에 들어가거나 화면이 꺼져 소식이 끊긴 사람을 정리한다
   sweep() { const t = Date.now(); let n = 0; for (const [w, a] of this.all()) { const at = Math.max(a.t0 || a.t, +(this.ctx.getWebSocketAutoResponseTimestamp(w) || 0)); if (t - at > 5e4) { w.serializeAttachment(null); try { w.close(4000, 'quiet') } catch (e) {} n++ } } return n }
-  async alarm() { if (this.sweep()) this.tell(); await this.report(); if (this.all().length) await this.ctx.storage.setAlarm(Date.now() + 4e4); else await this.ctx.storage.deleteAll() }
+  async alarm() { if (this.sweep()) this.tell(); await this.report(); { const n = this.all().filter(([, a]) => a.v).length; if (n > 1) await this.env.HUB.get(this.env.HUB.idFromName('hub'), near).voice(n * (n - 1) * 40 * 6000) } if (this.all().length) await this.ctx.storage.setAlarm(Date.now() + 4e4); else await this.ctx.storage.deleteAll() }
 }
 
 const acct = (env, id) => env.ACCOUNT.get(env.ACCOUNT.idFromName('u:' + id), near), hub = env => env.HUB.get(env.HUB.idFromName('hub'), near)
@@ -143,6 +157,13 @@ async function api(req, env, url) {
     if (p === '/api/me') { if (!me) return json({ in: 0 }); const r = await acct(env, me.id).load(me.token); return r ? json({ in: 1, id: r.me.id, pid: r.me.pid, nick: r.me.nick, owner: r.me.owner, sid: r.sid, prev: r.prev, rev: r.rev, save: r.save, v: VER, hot: hotFor(await hub(env).hots(0), 0, r.me.at) }) : json({ in: 0 }, 200, cookie('', 0)) }
     if (p === '/api/hot') { const w = me && await acct(env, me.id).who(me.token); return w ? json({ v: VER, hot: hotFor(await hub(env).hots(Math.max(0, +url.searchParams.get('q') || 0)), 0, w.at) }) : json({ err: 'login' }, 401) }
     if (p === '/api/rooms') return me ? json({ l: await hub(env).rooms() }) : json({ err: 'login' }, 401)
+    if (p === '/api/ice') {
+      if (!me) return json({ err: 'login' }, 401); const e = await acct(env, me.id).ice(me.token); if (e) return json({ err: e }, e === 'slow' ? 429 : 401)
+      if (!env.TURN_ID || !env.TURN_KEY) return json(env.DEV === '1' ? { servers: [], relay: 0 } : { err: 'off' })
+      if (!await hub(env).voice(0)) return json({ err: 'full' })
+      const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + env.TURN_ID + '/credentials/generate-ice-servers', { method: 'POST', headers: { authorization: 'Bearer ' + env.TURN_KEY, 'content-type': 'application/json' }, body: '{"ttl":7200}' })
+      if (!r.ok) { console.error('turn', r.status); return json({ err: 'off' }) } const j = await r.json(); return json({ servers: j.iceServers, relay: 1 })
+    }
     return json({ err: 'none' }, 404)
   }
   if (req.method !== 'POST') return json({ err: 'none' }, 405)
