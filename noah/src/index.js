@@ -13,7 +13,7 @@ const same = (a, b) => { const x = enc.encode(a), y = enc.encode(b); return x.le
 const json = (o, status = 200, head = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...head } })
 const cookie = (v, age) => ({ 'set-cookie': COOKIE + '=' + v + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + age })
 const near = { locationHint: 'apac' }
-const VER = 15 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
+const VER = 16 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
 // 핫타임 : 이 닉네임만 모든 플레이어에게 보낼 수 있다. 닉네임은 겹칠 수 없고 서버가 확인한다
 const HOT_BY = ['전설', '악마']
 function cleanHot(g) {
