@@ -872,3 +872,7 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}#lobby .hbn{border:
 #hunt canvas.hFx{display:block;width:calc(100% - 8px)!important;max-width:66px;height:auto!important;aspect-ratio:1;margin:4px auto 21px;border-radius:13px;flex:none}#hunt .hPick.b:has(canvas.hFx){grid-auto-rows:auto;align-items:stretch}#hunt .hPick button:has(canvas.hFx){height:auto;min-height:0;padding:0;overflow:hidden}#hunt .hPick .lock canvas.hFx{filter:brightness(.42) saturate(.6)}#hunt .hCard canvas.hFx{max-width:58px;margin:6px auto 7px}
 /* 전맵기 : 확대하는 동안 단추를 잠깐 감춘다 */
 #hView>*:not(canvas):not(#hShade){transition:opacity .18s}#hView.ulon>*:not(canvas):not(#hShade){opacity:0!important;pointer-events:none!important}
+
+/* 상급 사냥터 카드 */
+.f6{background:linear-gradient(120deg,#5a3a92,#2f6a44)}.f7{background:linear-gradient(120deg,#d89a34,#8a5a24)}.f8{background:linear-gradient(120deg,#2a8a92,#5a3a2a)}.f9{background:linear-gradient(120deg,#7a94e0,#3f56a8)}.f10{background:linear-gradient(120deg,#2f8ac8,#173c78)}.f11{background:linear-gradient(120deg,#8494ac,#8a4a24)}.f12{background:linear-gradient(120deg,#b02a40,#3a1424)}.f13{background:linear-gradient(120deg,#7a6e94,#362c50)}.f14{background:linear-gradient(120deg,#6a34b8,#160e2c)}.f15{background:linear-gradient(120deg,#e0b04a,#b85a4a)}
+.hFl>.lk{max-width:132px;text-align:right;word-break:keep-all;line-height:1.4}
