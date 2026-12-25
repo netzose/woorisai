@@ -3,6 +3,8 @@
 아이디를 만들고 캐릭터를 키우는 픽셀 사냥 RPG. 한 방에 열 명까지 실시간으로 함께해요.
 화면(`public`)과 서버(`src/index.js`)가 이 폴더에 모두 들어 있어요.
 
+게임 주소: https://noah.net-zose.workers.dev
+
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/netzose/woorisai/tree/main/noah)
 
 ## 여는 방법 (처음 한 번)

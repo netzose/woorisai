@@ -11,7 +11,7 @@ const rnd = n => hex(crypto.getRandomValues(new Uint8Array(n)))
 const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)))
 const same = (a, b) => { const x = enc.encode(a), y = enc.encode(b); return x.length === y.length && crypto.subtle.timingSafeEqual(x, y) }
 const json = (o, status = 200, head = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...head } })
-const cookie = (v, age) => ({ 'set-cookie': `${COOKIE}=${v}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${age}` })
+const cookie = (v, age) => ({ 'set-cookie': COOKIE + '=' + v + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + age })
 const near = { locationHint: 'apac' }
 
 // ───── 계정 하나마다 하나 : 비밀번호 확인, 접속 표, 캐릭터 기록
