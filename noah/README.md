@@ -27,3 +27,7 @@
 npm install
 npm run dev
 ```
+
+## 몬스터 그림 출처
+
+몬스터 바탕 그림은 Pixel Frog(Pixel Adventure 2, Pirate Bomb, Kings and Pigs, Treasure Hunters)와 0x72(Dungeon Tileset II)의 CC0 그림이고, 색과 소품을 바꾸어 썼습니다.
