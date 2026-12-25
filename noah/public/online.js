@@ -1,5 +1,5 @@
 // 노아 온라인 : 로그인, 캐릭터 저장, 실시간 방 연결. 서버는 같은 주소의 /api 와 /ws 이다
-const VER=5,Srv={me:null,sid:'',rev:0,data:'',dirty:0,busy:0,at:0,stop:'',err:''}
+const VER=6,Srv={me:null,sid:'',rev:0,data:'',dirty:0,busy:0,at:0,stop:'',err:''}
 let gotHero;Srv.hero=new Promise(ok=>gotHero=ok)
 async function call(p,b){let r=await fetch('/api/'+p,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{cache:'no-store'}),d=null;try{d=await r.json()}catch(e){}return d||{err:'server'}}
 // 비밀번호는 이 폰 안에서만 쓰고, 여러 번 갈아 만든 열쇠만 보낸다
@@ -61,10 +61,11 @@ function logOut(){act0(async()=>{if(NET.ch)await leaveRoom();await push();if(Srv
 function wipe(e){e.preventDefault();act0(async()=>{let r=await call('delete',{key:await keyOf(Srv.me.id,$('pw').value)});if(r.err)return r.err==='wrong'?'비밀번호가 맞지 않아요.':r.err;try{localStorage.removeItem(bakK())}catch(x){}Srv.stop='out';Link.quit();location.reload();await new Promise(()=>{})})}
 const back=(v,t)=>btn(t||'돌아가기',"show('"+v+"')")
 self.NoahViews={
- login:()=>'<h2>로그인</h2><form class="one" onsubmit="logIn(event)">'+idIn('아이디')+pwIn('pw','비밀번호','current-password')+err0+'<button class="hbn go">로그인</button></form>'+btn('처음이에요 · 회원가입',"show('signup')"),
+ login:()=>'<h2>로그인</h2><form class="one" onsubmit="logIn(event)">'+idIn('아이디')+pwIn('pw','비밀번호','current-password')+err0+'<button class="hbn go">로그인</button></form>'+btn('처음이에요 · 회원가입',"show('signup')")+Inst.row(),
+ inst:()=>Inst.view(),
  signup:()=>'<h2>회원가입</h2><form class="one" onsubmit="signUp(event)">'+idIn('영어 소문자와 숫자 4~16글자')+pwIn('pw','비밀번호 (8글자 이상)','new-password')+pwIn('pw2','비밀번호 한 번 더','new-password')+'<p>이메일을 받지 않아서 <b>비밀번호를 잊으면 찾을 수 없어요.</b> 다른 곳에서 쓰지 않는 비밀번호로 정해 주세요.</p>'+err0+'<button class="hbn go">가입하고 캐릭터 만들기</button></form>'+back('login','이미 아이디가 있어요'),
  hero:heroUI,
- acct:()=>'<h2>내 계정</h2><p>아이디 <b>'+hx(Srv.me.id)+'</b> · 닉네임 <b>'+hx(Srv.me.nick)+'</b></p>'+btn('닉네임 바꾸기',"show('renick')")+btn('비밀번호 바꾸기',"show('repw')")+btn('로그아웃','logOut()')+err0+back('home')+(Srv.me.owner?'':'<button class="lk0 dl" onclick="show(\'wipe\')">계정 지우기</button>'),
+ acct:()=>'<h2>내 계정</h2><p>아이디 <b>'+hx(Srv.me.id)+'</b> · 닉네임 <b>'+hx(Srv.me.nick)+'</b></p>'+btn('닉네임 바꾸기',"show('renick')")+btn('비밀번호 바꾸기',"show('repw')")+(Inst.app?'':btn('앱 설치 · 바로가기',"Inst.go('app')"))+btn('로그아웃','logOut()')+err0+back('home')+(Srv.me.owner?'':'<button class="lk0 dl" onclick="show(\'wipe\')">계정 지우기</button>'),
  renick:()=>'<h2>닉네임 바꾸기</h2><form class="one" onsubmit="reNick(event)"><label class="fl"><span>새 닉네임</span><input id="hnick" maxlength="16" autocomplete="off" enterkeyhint="done" placeholder="한글, 영어, 숫자 2~8글자"></label><p>방에 있다면 다시 들어갈 때 새 닉네임이 보여요.</p>'+err0+'<button class="hbn go">바꾸기</button></form>'+back('acct'),
  repw:()=>'<h2>비밀번호 바꾸기</h2><form class="one" onsubmit="rePw(event)">'+pwIn('pw','지금 비밀번호','current-password')+pwIn('pw2','새 비밀번호 (8글자 이상)','new-password')+err0+'<button class="hbn go">바꾸기</button></form>'+back('acct'),
  wipe:()=>'<h2>계정 지우기</h2><p>캐릭터와 기록이 모두 사라지고 <b>되돌릴 수 없어요.</b> 지우려면 비밀번호를 넣어 주세요.</p><form class="one" onsubmit="wipe(event)">'+pwIn('pw','비밀번호','current-password')+err0+'<button class="hbn">계정과 기록 지우기</button></form>'+btn('그만두기',"show('acct')",1),
@@ -73,4 +74,4 @@ self.NoahViews={
 self.NoahAfter=v=>{if(v==='hero'){heroMark();heroDraw()}}
 // ── 시작 : 로그인돼 있는지 먼저 묻고, 기록을 받은 뒤에 게임을 읽는다
 async function online(){let v='login';try{let r=await call('me');if(r.err)v='down';else if(r.in){Srv.me=r;Srv.sid=r.sid;Srv.rev=r.rev;Srv.data=r.save||'';let b=null;try{b=JSON.parse(localStorage.getItem(bakK())||'null')}catch(e){}if(b&&b.dirty&&b.sid&&b.sid===r.prev&&typeof b.data==='string'&&b.data[0]==='{'){Srv.data=b.data;Srv.dirty=1}bak();v=r.nick?'':'hero'}}catch(e){v='down'}
- await new Promise((ok,no)=>{let e=document.createElement('script');e.src='game.js';e.onload=ok;e.onerror=no;document.body.append(e)});document.body.classList.add('ready');Talk.init();if(v)return show(v);gotHero();if(!hunt.level())return show('hero');start0();Srv.seen=Date.now();news(Srv.me)}
+ await new Promise((ok,no)=>{let e=document.createElement('script');e.src='game.js';e.onload=ok;e.onerror=no;document.body.append(e)});document.body.classList.add('ready');Talk.init();if(v){show(v);if(v==='login')Inst.auto();return}gotHero();if(!hunt.level())return show('hero');start0();Srv.seen=Date.now();news(Srv.me);if(view==='home')Inst.auto()}
