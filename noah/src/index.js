@@ -162,7 +162,7 @@ async function api(req, env, url) {
       if (!env.TURN_ID || !env.TURN_KEY) return json(env.DEV === '1' ? { servers: [], relay: 0 } : { err: 'off' })
       if (!await hub(env).voice(0)) return json({ err: 'full' })
       const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + env.TURN_ID + '/credentials/generate-ice-servers', { method: 'POST', headers: { authorization: 'Bearer ' + env.TURN_KEY, 'content-type': 'application/json' }, body: '{"ttl":7200}' })
-      if (!r.ok) { console.error('turn', r.status); return json({ err: 'off' }) } const j = await r.json(); return json({ servers: j.iceServers, relay: 1 })
+      if (!r.ok) { console.error('turn', r.status); return json({ err: 'off' }) } const j = await r.json(); return json({ servers: [].concat(j.iceServers || []).map(v => ({ ...v, urls: [].concat(v.urls).filter(u => !/:53(\?|$)/.test(u)) })), relay: 1 }) // 53번 문은 브라우저가 막는다
     }
     return json({ err: 'none' }, 404)
   }
