@@ -1,16 +1,20 @@
 // 노아 온라인 : 로그인, 캐릭터 저장, 실시간 방 연결. 서버는 같은 주소의 /api 와 /ws 이다
-const Srv={me:null,sid:'',rev:0,data:'',dirty:0,busy:0,at:0,stop:'',err:''}
+const VER=4,Srv={me:null,sid:'',rev:0,data:'',dirty:0,busy:0,at:0,stop:'',err:''}
 let gotHero;Srv.hero=new Promise(ok=>gotHero=ok)
 async function call(p,b){let r=await fetch('/api/'+p,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{cache:'no-store'}),d=null;try{d=await r.json()}catch(e){}return d||{err:'server'}}
 // 비밀번호는 이 폰 안에서만 쓰고, 여러 번 갈아 만든 열쇠만 보낸다
 async function keyOf(id,pw){let t=new TextEncoder(),k=await crypto.subtle.importKey('raw',t.encode(pw.normalize('NFC')),'PBKDF2',false,['deriveBits']),b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:t.encode('noah1|'+id),iterations:310000},k,256));return btoa(String.fromCharCode(...b))}
 // ── 기록 : 게임이 저장하면 이 폰에 먼저 적어 두고, 20초마다 서버로 보낸다
 const bakK=()=>'noah.bak.'+Srv.me.pid,bak=()=>{if(Srv.me&&Srv.data)try{localStorage.setItem(bakK(),JSON.stringify({sid:Srv.sid,dirty:Srv.dirty,data:Srv.data}))}catch(e){}}
-self.NoahCloud={get pid(){return Srv.me?Srv.me.pid:''},has:k=>k==='hunt'||k==='nick',get(k){return k==='nick'?Srv.me&&Srv.me.nick||undefined:Srv.data||undefined},set(k,v){if(k==='hunt'&&Srv.me&&v!==Srv.data){Srv.data=v;Srv.dirty=1;if(!Srv.bt)Srv.bt=setTimeout(()=>{Srv.bt=0;bak()},1500)}}}
-async function push(last){if(!Srv.me||!Srv.dirty||Srv.stop||!Srv.data||Srv.busy&&!last)return;let data=Srv.data,rev=Srv.rev+1,body=JSON.stringify({sid:Srv.sid,rev,data});Srv.dirty=0;Srv.busy=1;Srv.at=Date.now()
- try{let r=await(await fetch('/api/save',{method:'POST',headers:{'content-type':'application/json'},body,keepalive:!!last&&body.length<60000})).json();if(r.ok||r.err==='rev'&&r.rev===rev)Srv.rev=rev;else if(r.err==='moved'||r.err==='rev')halt('moved');else if(r.err==='login')halt('login');else Srv.dirty=1}catch(e){Srv.dirty=1}
+self.NoahCloud={get pid(){return Srv.me?Srv.me.pid:''},has:k=>k==='hunt'||k==='nick',ask(){setTimeout(askHot,300+Math.random()*1500)},async hot(g){try{let r=await call('hot',{g});if(r.ok)await askHot();return r}catch(e){return {err:'net'}}},get(k){return k==='nick'?Srv.me&&Srv.me.nick||undefined:Srv.data||undefined},set(k,v){if(k==='hunt'&&Srv.me&&v!==Srv.data){Srv.data=v;Srv.dirty=1;if(!Srv.bt)Srv.bt=setTimeout(()=>{Srv.bt=0;bak()},1500)}}}
+async function push(last){if(!Srv.me||!Srv.dirty||Srv.stop||!Srv.data||Srv.busy&&!last)return;let data=Srv.data,rev=Srv.rev+1,body=JSON.stringify({sid:Srv.sid,rev,data,hq:hunt.hotQ()});Srv.dirty=0;Srv.busy=1;Srv.at=Date.now()
+ try{let r=await(await fetch('/api/save',{method:'POST',headers:{'content-type':'application/json'},body,keepalive:!!last&&body.length<60000})).json();if(r.ok||r.err==='rev'&&r.rev===rev){Srv.rev=rev;Srv.seen=Date.now();news(r)}else if(r.err==='moved'||r.err==='rev')halt('moved');else if(r.err==='login')halt('login');else Srv.dirty=1}catch(e){Srv.dirty=1}
  Srv.busy=0;bak()}
 setInterval(()=>{if(Date.now()-Srv.at>20000)push()},1000)
+// 핫타임과 새 버전 소식 : 저장할 때 함께 받고, 저장할 것이 없으면 1분마다 묻는다
+function news(r){if(!r)return;if(Array.isArray(r.hot)&&r.hot.length)hunt.gotHot(r.hot);if(r.v&&r.v!==VER&&!$('upd')){let b=document.createElement('button');b.id='upd';b.textContent='새 버전이 나왔어요 · 눌러서 새로 고침';b.style.cssText='position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:3000;width:auto;min-height:42px;padding:0 18px;border:0;border-radius:99px;background:#ffe08a;color:#3a1238;font:800 14px sans-serif;box-shadow:0 6px 20px #0008';b.onclick=async()=>{b.disabled=true;await push();location.reload()};document.body.append(b)}}
+async function askHot(){if(!Srv.me||!Srv.me.nick||Srv.stop||document.hidden||typeof hunt==='undefined')return;Srv.seen=Date.now();try{news(await call('hot?q='+hunt.hotQ()))}catch(e){}}
+setInterval(()=>{if(Date.now()-(Srv.seen||0)>60000)askHot()},3000)
 const leaving=()=>{bak();push(1)};addEventListener('pagehide',leaving);document.addEventListener('visibilitychange',()=>{if(document.hidden)leaving();else Link.wake()})
 function halt(why){if(Srv.stop)return;Srv.stop=why;Link.quit();lobbyK='';show('halt')}
 // ── 실시간 방
@@ -67,4 +71,4 @@ self.NoahViews={
 self.NoahAfter=v=>{if(v==='hero'){heroMark();heroDraw()}}
 // ── 시작 : 로그인돼 있는지 먼저 묻고, 기록을 받은 뒤에 게임을 읽는다
 async function online(){let v='login';try{let r=await call('me');if(r.err)v='down';else if(r.in){Srv.me=r;Srv.sid=r.sid;Srv.rev=r.rev;Srv.data=r.save||'';let b=null;try{b=JSON.parse(localStorage.getItem(bakK())||'null')}catch(e){}if(b&&b.dirty&&b.sid&&b.sid===r.prev&&typeof b.data==='string'&&b.data[0]==='{'){Srv.data=b.data;Srv.dirty=1}bak();v=r.nick?'':'hero'}}catch(e){v='down'}
- await new Promise((ok,no)=>{let e=document.createElement('script');e.src='game.js';e.onload=ok;e.onerror=no;document.body.append(e)});document.body.classList.add('ready');if(v)return show(v);gotHero();if(!hunt.level())return show('hero');start0()}
+ await new Promise((ok,no)=>{let e=document.createElement('script');e.src='game.js';e.onload=ok;e.onerror=no;document.body.append(e)});document.body.classList.add('ready');if(v)return show(v);gotHero();if(!hunt.level())return show('hero');start0();Srv.seen=Date.now();news(Srv.me)}

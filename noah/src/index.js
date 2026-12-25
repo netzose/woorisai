@@ -13,6 +13,16 @@ const same = (a, b) => { const x = enc.encode(a), y = enc.encode(b); return x.le
 const json = (o, status = 200, head = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...head } })
 const cookie = (v, age) => ({ 'set-cookie': COOKIE + '=' + v + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + age })
 const near = { locationHint: 'apac' }
+const VER = 4 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
+// 핫타임 : 이 닉네임만 모든 플레이어에게 보낼 수 있다. 닉네임은 겹칠 수 없고 서버가 확인한다
+const HOT_BY = ['전설', '악마']
+function cleanHot(g) {
+  if (!g || typeof g !== 'object') return null
+  const o = { a: {}, h: [30, 60].includes(g.h) ? g.h : 0, o: 0, m: String(g.m || '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069]/g, ' ').trim().slice(0, 40) }
+  for (const k of Object.keys(g.a && typeof g.a === 'object' ? g.a : {}).slice(0, 24)) if (/^[a-z]{2,6}$/.test(k) && Number.isInteger(g.a[k]) && g.a[k] > 0) o.a[k] = Math.min(3e5, g.a[k])
+  if (Number.isSafeInteger(g.o) && g.o > Date.now() && g.o < Date.now() + 2 * DAY) o.o = g.o
+  return Object.keys(o.a).length || o.h ? o : null
+}
 
 // ───── 계정 하나마다 하나 : 비밀번호 확인, 접속 표, 캐릭터 기록
 export class Account extends DurableObject {
@@ -45,7 +55,7 @@ export class Account extends DurableObject {
     const me = await this.who(token); if (!me) return { err: 'login' }
     if (this.kv.get('sid') !== sid) return { err: 'moved' }
     const s = this.kv.get('save'); if (rev !== (s ? s.rev : 0) + 1) return { err: 'rev', rev: s ? s.rev : 0 }
-    this.kv.put('save', { rev, data, at: Date.now() }); return { ok: 1, rev }
+    this.kv.put('save', { rev, data, at: Date.now() }); return { ok: 1, rev, born: me.at }
   }
   setNick(nick) { const m = this.kv.get('me'); if (!m) return; this.kv.put('me', { ...m, nick }) }
   async setKey(token, old, key, ip) {
@@ -62,6 +72,7 @@ export class Hub extends DurableObject {
     super(ctx, env); this.sql = ctx.storage.sql; this.ips = new Map()
     this.sql.exec('CREATE TABLE IF NOT EXISTS names(k TEXT PRIMARY KEY, id TEXT NOT NULL)')
     this.sql.exec('CREATE TABLE IF NOT EXISTS rooms(c TEXT PRIMARY KEY, k INTEGER NOT NULL, n TEXT NOT NULL, at INTEGER NOT NULL)')
+    this.sql.exec('CREATE TABLE IF NOT EXISTS hots(q INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, n TEXT NOT NULL, d TEXT NOT NULL)')
   }
   // 한 곳에서 한 시간에 계정을 서른 개까지만 만든다
   mayJoin(ip) { const t = Date.now(); if (this.ips.size > 5000) this.ips.clear(); const l = (this.ips.get(ip) || []).filter(v => t - v < 36e5); if (l.length >= 30) return false; l.push(t); this.ips.set(ip, l); return true }
@@ -75,6 +86,13 @@ export class Hub extends DurableObject {
     this.sql.exec('INSERT OR REPLACE INTO names(k,id) VALUES(?,?)', k, id); return ''
   }
   free(nick, id) { this.sql.exec('DELETE FROM names WHERE k=? AND id=?', nick.toLowerCase(), id) }
+  // 모두에게 주는 핫타임. 7일 동안 두고, 그 전에 가입한 사람이 들어오면 한 번씩 받는다
+  hotAdd(n, d) {
+    const t = Date.now(), r = this.sql.exec('SELECT count(*) AS n, max(at) AS last FROM hots WHERE at>?', t - DAY).one(); if (r.n >= 30) return { err: 'many' }; if (r.last && t - r.last < 4000) return { err: 'fast' }
+    this.sql.exec('DELETE FROM hots WHERE at<?', t - 8 * DAY); return { q: this.sql.exec('INSERT INTO hots(at,n,d) VALUES(?,?,?) RETURNING q', t, n, d).one().q }
+  }
+  hots(q) { return this.sql.exec('SELECT q,at,n,d FROM hots WHERE q>? AND at>? ORDER BY q LIMIT 60', q, Date.now() - 7 * DAY).toArray() }
+  people() { return this.sql.exec('SELECT count(*) AS n FROM names').one().n }
   room(c, k, n) { if (k > 0) this.sql.exec('INSERT OR REPLACE INTO rooms(c,k,n,at) VALUES(?,?,?,?)', c, k, n, Date.now()); else this.sql.exec('DELETE FROM rooms WHERE c=?', c) }
   rooms() { return this.sql.exec('SELECT c,k,n FROM rooms WHERE at>? ORDER BY k>=? , k DESC, at LIMIT 20', Date.now() - 2e5, CAP).toArray() }
 }
@@ -114,10 +132,16 @@ export class Room extends DurableObject {
 const acct = (env, id) => env.ACCOUNT.get(env.ACCOUNT.idFromName('u:' + id), near), hub = env => env.HUB.get(env.HUB.idFromName('hub'), near)
 function session(req) { const m = (req.headers.get('cookie') || '').match(/(?:^|;\s*)__Host-noah=([a-z0-9_]{4,16})\.([0-9a-f]{48})(?:;|$)/); return m ? { id: m[1], token: m[2] } : null }
 
+// 저장할 때마다 새 핫타임이 있는지 함께 알려 준다. 서버에 자주 묻지 않게 8초 동안은 기억한 것을 쓴다
+let hotAt = 0, hotL = []
+const hotFor = (l, q, born) => l.filter(r => r.q > q && r.at > born).map(r => ({ q: r.q, at: r.at, ...JSON.parse(r.d) }))
+async function hotNow(env) { if (Date.now() - hotAt > 8000) { hotAt = Date.now(); hotL = await hub(env).hots(0) } return hotL }
+
 async function api(req, env, url) {
   const p = url.pathname, me = session(req), ip = req.headers.get('cf-connecting-ip') || 'local'
   if (req.method === 'GET') {
-    if (p === '/api/me') { if (!me) return json({ in: 0 }); const r = await acct(env, me.id).load(me.token); return r ? json({ in: 1, id: r.me.id, pid: r.me.pid, nick: r.me.nick, owner: r.me.owner, sid: r.sid, prev: r.prev, rev: r.rev, save: r.save }) : json({ in: 0 }, 200, cookie('', 0)) }
+    if (p === '/api/me') { if (!me) return json({ in: 0 }); const r = await acct(env, me.id).load(me.token); return r ? json({ in: 1, id: r.me.id, pid: r.me.pid, nick: r.me.nick, owner: r.me.owner, sid: r.sid, prev: r.prev, rev: r.rev, save: r.save, v: VER, hot: hotFor(await hub(env).hots(0), 0, r.me.at) }) : json({ in: 0 }, 200, cookie('', 0)) }
+    if (p === '/api/hot') { const w = me && await acct(env, me.id).who(me.token); return w ? json({ v: VER, hot: hotFor(await hub(env).hots(Math.max(0, +url.searchParams.get('q') || 0)), 0, w.at) }) : json({ err: 'login' }, 401) }
     if (p === '/api/rooms') return me ? json({ l: await hub(env).rooms() }) : json({ err: 'login' }, 401)
     return json({ err: 'none' }, 404)
   }
@@ -135,10 +159,14 @@ async function api(req, env, url) {
   if (p === '/api/login') { if (!ID.test(b.id) || !KEY.test(b.key)) return json({ err: 'wrong' }, 401); const r = await acct(env, b.id).login(b.key, ip); return r.err ? json(r, r.err === 'slow' ? 429 : 401) : json({ ok: 1 }, 200, cookie(b.id + '.' + r.token, KEEP / 1e3)) }
   if (!me) return json({ err: 'login' }, 401)
   const a = acct(env, me.id)
-  if (p === '/api/save') { if (typeof b.data !== 'string' || b.data.length > 3e5 || !Number.isInteger(b.rev) || typeof b.sid !== 'string' || !b.data.startsWith('{')) return json({ err: 'bad' }, 400); const r = await a.save(me.token, b.sid, b.rev, b.data); return json(r, r.err === 'login' ? 401 : r.err ? 409 : 200) }
+  if (p === '/api/save') { if (typeof b.data !== 'string' || b.data.length > 3e5 || !Number.isInteger(b.rev) || typeof b.sid !== 'string' || !b.data.startsWith('{')) return json({ err: 'bad' }, 400); const r = await a.save(me.token, b.sid, b.rev, b.data); if (r.ok) { r.v = VER; const h = hotFor(await hotNow(env), Number.isInteger(b.hq) ? b.hq : 1e15, r.born); if (h.length) r.hot = h; delete r.born } return json(r, r.err === 'login' ? 401 : r.err ? 409 : 200) }
   if (p === '/api/logout') { await a.logout(me.token); return json({ ok: 1 }, 200, cookie('', 0)) }
   const who = await a.who(me.token); if (!who) return json({ err: 'login' }, 401, cookie('', 0))
   if (p === '/api/nick') { const n = typeof b.nick === 'string' ? b.nick.normalize('NFC').trim() : ''; if (!NICK.test(n)) return json({ err: 'bad' }, 400); const e = await hub(env).claim(n, me.id, who.nick); if (e) return json({ err: e }, 409); await a.setNick(n); return json({ ok: 1, nick: n }) }
+  if (p === '/api/hot') {
+    if (!HOT_BY.includes(who.nick)) return json({ err: 'no' }, 403); const g = cleanHot(b.g); if (!g) return json({ err: 'bad' }, 400)
+    const r = await hub(env).hotAdd(who.nick, JSON.stringify(g)); hotAt = 0; return r.err ? json(r, 429) : json({ ok: 1, q: r.q, n: await hub(env).people() })
+  }
   if (p === '/api/password') { if (!KEY.test(b.key) || !KEY.test(b.old)) return json({ err: 'bad' }, 400); const r = await a.setKey(me.token, b.old, b.key, ip); return r.err ? json(r, r.err === 'slow' ? 429 : 401) : json({ ok: 1 }, 200, cookie(me.id + '.' + r.token, KEEP / 1e3)) }
   if (p === '/api/delete') { if (!KEY.test(b.key)) return json({ err: 'bad' }, 400); const r = await a.wipe(me.token, b.key, ip); if (r.err) return json(r, r.err === 'slow' ? 429 : 401); if (r.nick) await hub(env).free(r.nick, me.id); return json({ ok: 1 }, 200, cookie('', 0)) }
   return json({ err: 'none' }, 404)
