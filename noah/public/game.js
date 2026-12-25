@@ -344,7 +344,7 @@ const charm=()=>{let n=0;for(let k in W.plots)if(W.plots[k][0]&&(owned(+k.split(
 const hpMax=()=>Math.round((100+S.lv*4+S.tr[0]*12+W.house*20)*(S.job?1:1.2)*GB[S.gr]*(1+perk('hp'))),atkUp=()=>(1+S.lv*.03+S.tr[1]*.06)*GB[S.gr]*(1+perk('atk')),spd=()=>78*(1+S.tr[2]*.025)*(1+Math.min(.35,eqv('spd')))
 const dmgL=(w,l,k=wkOf(w))=>Math.round([10,8.5][w]*wpow(l)*atkUp()*(1+(WEP[w][k]?WPX[WEP[w][k][1]]:0))),dmgW=(w=S.job)=>dmgL(w,S.wl[w])
 const xpNeed=l=>Math.round(26*Math.pow(l,1.45)),scale=z=>{let l=z>=5000?lv5(z):z===RAID?cl(1+2*[S.lv,...mf().map(q=>q.lv)].reduce((a,b)=>a+b,0)/(mf().length+1)/18,1.3,8):isT(z)?1.5+cv0(z)*.95+(floor(z)-1)*.25:isl(z)?[2.1,2.3][r3(z)]||2.5+(r3(z)-2)*.9:z>100?1+(floor(z)-1)*.3:Math.min(10,lvOf(z)+(W.n-1)*3);let H0=isF(z)&&FLD[z-5000][7]?FLD[z-5000]:null;return {l,hp:H0?H0[7]:Math.pow(l,2.05),dmg:H0?H0[8]:1+(l-1)*.8,coin:5*Math.pow(l,1.25)*goldK(z),xp:6*Math.pow(l,1.4)}}
-const goldK=z=>isl(z)||z<=100?1:z>=7000?.06:z>=5000&&z<6000?.55:.35,WGC=[12,30,64] // 땅 1 · 사냥터 0.55 · 던전과 보스전 0.35 · 요일 던전 0.06
+const goldK=z=>isl(z)||z<=100?1:z>=7000?.06:z>5005&&z<6000?.19:z>=5000&&z<6000?.55:.35,WGC=[12,30,64] // 땅 1 · 사냥터 0.55, 상급 사냥터 0.19 · 던전과 보스전 0.35 · 요일 던전 0.06
 const need=z=>z>=5000?isF(z)?fnN():isW(z)?WGO[z%10-1]:0:z===RAID?0:isR(z)?8:isT(z)?5+floor(z):isl(z)?12+r3(z):z>100?Math.min(16,6+Math.floor(floor(z)/2)):NEED[lvOf(z)]
 const opened=(z,i)=>i<4||!!W.plots[z+':'+i],openCost=z=>{let n=0;for(let i=4;i<8;i++)if(opened(z,i))n++;return [40,60,90,130][n]||160}
 let covered=new Set()
