@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>노아</title>
+<meta name="description" content="아이디를 만들고 캐릭터를 키우는 픽셀 사냥 RPG. 한 방에 열 명까지 실시간으로 함께해요.">
+<meta property="og:title" content="노아"><meta property="og:description" content="한 방에 열 명까지 실시간으로 함께하는 픽셀 사냥 RPG">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="icon192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c1236"><meta name="apple-mobile-web-app-title" content="노아"><meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="noah.css"></head>
+<body class="titled"><div id="probe"></div>
+<section id="hunt">
+<div id="hView"><canvas id="hCanvas" aria-label="사냥터"></canvas><div id="hShade"></div>
+<button id="hMe" onclick="hunt.open('hero')" aria-label="내 캐릭터"><span id="hAva"><i class="hFace"></i><b id="hLv">1</b></span><span class="hInfo"><span class="hBar hp"><i id="hHp"></i><em id="hHpT"></em></span><span class="hBar xp"><i id="hXp"></i></span></span></button>
+<div id="hWallet"><span><i id="hCoinI"></i><b id="hCoin">0</b></span><span><i id="hMdI"></i><b id="hMd">0</b></span><span id="hHotW" onclick="hunt.open('mail')" hidden><i id="hHotI"></i><b id="hHot"></b></span></div>
+<div id="hGoal" hidden><div><span id="hGoalT"></span><b id="hGoalN"></b></div><span class="hBar"><i id="hGoalB"></i></span></div>
+<button id="hMate" class="off" onclick="hunt.open('duo')" aria-label="함께하기"><i id="hMateI"></i><b id="hMateC">함께하기</b><span id="hMateA"><i class="hFace" id="hMateF"></i></span><div><strong id="hMateN"></strong><span class="hBar hp"><i id="hMateH"></i></span><small id="hMateZ"></small></div></button>
+<div id="hLeft"><button id="hGift" onclick="hunt.open('gacha')" aria-label="뽑기" hidden><i id="hGiftI"></i><b>뽑기</b></button>
+<button id="hUs" onclick="hunt.open('us')" aria-label="함께" hidden><i id="hUsI"></i><b>함께</b></button>
+<button id="hMail" onclick="hunt.open('mail')" aria-label="우편함" hidden><i id="hMailI"></i><b>우편</b></button></div>
+<div id="hSide"><button id="hDun" onclick="hunt.side()"></button><button id="hMap" aria-label="지도" onclick="hunt.open('map')"></button><button id="hBag" aria-label="인벤토리" onclick="hunt.open('bag')"></button><button id="hFolk" aria-label="마을 식구" onclick="hunt.open('folk')"></button><button id="hMenu" aria-label="메뉴" onclick="hunt.open('menu')"></button><button id="hSnd" aria-label="소리" onclick="hunt.sound()"></button></div>
+<div id="hPad"></div><div id="hStick"><i></i></div>
+<div id="hBtns"><button id="hAuto" aria-label="자동 사냥"><i id="hOi"></i><span>자동</span></button><button id="hEmo" aria-label="하트 보내기"><i id="hEi"></i></button><button id="hC" aria-label="빵 먹기"><i id="hCi"></i><b id="hBreadN">0</b></button><button id="hD" aria-label="대시"><i id="hDi"></i><span>대시</span></button><button id="hL" aria-label="세 번째 특기"><i id="hLi"></i><b></b></button><button id="hJ" aria-label="두 번째 특기"><i id="hJi"></i><b></b></button><button id="hB" aria-label="첫 번째 특기"><i id="hBi"></i><b></b></button><button id="hA" aria-label="공격"><i id="hAi"></i><span id="hAt"></span></button></div>
+<div id="hHint" hidden></div><div id="hSay" role="status" hidden></div><div id="hCall" hidden><span id="hCallT"></span><div><button class="hbn go" onclick="hunt.answer(1)">지금 갈게</button><button class="hbn" onclick="hunt.answer(0)">나중에</button></div></div></div>
+<dialog id="hBox"><div class="hHead"><strong id="hBoxT"></strong><button id="hBoxX" aria-label="닫기" onclick="hunt.close()"></button></div><div id="hBoxBody" tabindex="-1" autofocus></div></dialog>
+</section>
+<dialog id="huntCall"><span id="huntCallI"></span><h2 id="huntCallT"></h2><p id="huntCallZ"></p><button class="primary" onclick="hunt.reply(1)">지금 갈게!</button><button onclick="hunt.reply(0)">조금 이따가</button></dialog>
+<div id="title"><canvas id="sea" aria-label="밤바다를 건너는 방주"></canvas><div id="lobby"></div></div>
+<div id="toast" role="status" hidden></div>
+<script src="online.js"></script><script src="base.js"></script><script src="boot.js"></script>
+</body></html>

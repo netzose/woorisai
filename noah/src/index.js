@@ -1,0 +1,162 @@
+// 노아 서버 : 회원가입과 로그인, 캐릭터 저장, 열 명까지 들어가는 실시간 방
+// 비밀번호 그 자체는 서버에 오지 않는다. 폰이 여러 번 갈아 만든 열쇠만 받고, 그것도 소금을 쳐서 다시 갈아 보관한다
+import { DurableObject } from 'cloudflare:workers'
+
+const CAP = 10, DAY = 864e5, KEEP = 60 * DAY, COOKIE = '__Host-noah'
+const ID = /^[a-z0-9_]{4,16}$/, KEY = /^[A-Za-z0-9+/]{43}=$/, CODE = /^[A-HJ-NP-Z2-9]{5}$/, NICK = /^[가-힣A-Za-z0-9]{2,8}$/
+const OWNER_ONLY = ['전설', '운영자', '관리자', '노아', 'gm', 'admin'] // 서버 주인만 쓸 수 있는 닉네임
+const enc = new TextEncoder()
+const hex = b => Array.from(new Uint8Array(b), v => v.toString(16).padStart(2, '0')).join('')
+const rnd = n => hex(crypto.getRandomValues(new Uint8Array(n)))
+const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)))
+const same = (a, b) => { const x = enc.encode(a), y = enc.encode(b); return x.length === y.length && crypto.subtle.timingSafeEqual(x, y) }
+const json = (o, status = 200, head = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...head } })
+const cookie = (v, age) => ({ 'set-cookie': `${COOKIE}=${v}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${age}` })
+const near = { locationHint: 'apac' }
+
+// ───── 계정 하나마다 하나 : 비밀번호 확인, 접속 표, 캐릭터 기록
+export class Account extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.kv = ctx.storage.kv; this.bad = [] }
+  async mark(key, salt) { return sha(salt + '|' + key) }
+  async open() { const t = rnd(24), l = (this.kv.get('tokens') || []).filter(o => o.end > Date.now()).slice(-4); l.push({ h: await sha(t), end: Date.now() + KEEP }); this.kv.put('tokens', l); return t }
+  async signup(id, key) {
+    if (this.kv.get('me')) return { err: 'taken' }
+    const salt = rnd(16), hash = await this.mark(key, salt)
+    if (this.kv.get('me')) return { err: 'taken' }
+    this.kv.put('me', { id, pid: rnd(5), nick: '', at: Date.now(), owner: false }); this.kv.put('pw', { salt, hash })
+    return { token: await this.open() }
+  }
+  own() { const m = this.kv.get('me'); if (m) this.kv.put('me', { ...m, owner: true }) }
+  // 비밀번호를 마구 넣어 보는 것을 막는다 : 같은 곳에서 8번, 모두 합쳐 40번 틀리면 10분 쉰다
+  slow(ip) { const t = Date.now(); this.bad = this.bad.filter(b => t - b.t < 6e5); return this.bad.length >= 40 || this.bad.filter(b => b.ip === ip).length >= 8 }
+  async check(key, ip) {
+    if (this.slow(ip)) return 'slow'
+    const p = this.kv.get('pw'); if (!p) return 'wrong'
+    this.bad.push({ t: Date.now(), ip }) // 확인하는 동안 한꺼번에 넣어 보지 못하게 먼저 적는다
+    if (!same(await this.mark(key, p.salt), p.hash)) return 'wrong'
+    this.bad = this.bad.filter(b => b.ip !== ip); return ''
+  }
+  async login(key, ip) { const e = await this.check(key, ip); return e ? { err: e } : { token: await this.open() } }
+  async who(token) { const h = await sha(token), o = (this.kv.get('tokens') || []).find(o => o.end > Date.now() && same(o.h, h)); return o ? this.kv.get('me') || null : null }
+  async logout(token) { const h = await sha(token); this.kv.put('tokens', (this.kv.get('tokens') || []).filter(o => o.h !== h)) }
+  // 마지막에 연 화면만 기록할 수 있다. 두 폰이 서로의 기록을 덮어쓰지 않는다
+  async load(token) { const me = await this.who(token); if (!me) return null; const prev = this.kv.get('sid') || '', sid = rnd(8); this.kv.put('sid', sid); const s = this.kv.get('save'); return { me, sid, prev, rev: s ? s.rev : 0, save: s ? s.data : null } }
+  async save(token, sid, rev, data) {
+    const me = await this.who(token); if (!me) return { err: 'login' }
+    if (this.kv.get('sid') !== sid) return { err: 'moved' }
+    const s = this.kv.get('save'); if (rev !== (s ? s.rev : 0) + 1) return { err: 'rev', rev: s ? s.rev : 0 }
+    this.kv.put('save', { rev, data, at: Date.now() }); return { ok: 1, rev }
+  }
+  setNick(nick) { const m = this.kv.get('me'); if (!m) return; this.kv.put('me', { ...m, nick }) }
+  async setKey(token, old, key, ip) {
+    if (!await this.who(token)) return { err: 'login' }
+    const e = await this.check(old, ip); if (e) return { err: e }
+    const salt = rnd(16), hash = await this.mark(key, salt); this.kv.put('pw', { salt, hash }); this.kv.put('tokens', []); return { token: await this.open() }
+  }
+  async wipe(token, key, ip) { const me = await this.who(token); if (!me) return { err: 'login' }; if (me.owner) return { err: 'owner' }; const e = await this.check(key, ip); if (e) return { err: e }; await this.ctx.storage.deleteAll(); return { ok: 1, nick: me.nick } }
+}
+
+// ───── 모두가 함께 보는 것 : 닉네임(겹치지 않게), 열린 방 목록, 서버 주인
+export class Hub extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env); this.sql = ctx.storage.sql; this.ips = new Map()
+    this.sql.exec('CREATE TABLE IF NOT EXISTS names(k TEXT PRIMARY KEY, id TEXT NOT NULL)')
+    this.sql.exec('CREATE TABLE IF NOT EXISTS rooms(c TEXT PRIMARY KEY, k INTEGER NOT NULL, n TEXT NOT NULL, at INTEGER NOT NULL)')
+  }
+  // 한 곳에서 한 시간에 계정을 서른 개까지만 만든다
+  mayJoin(ip) { const t = Date.now(); if (this.ips.size > 5000) this.ips.clear(); const l = (this.ips.get(ip) || []).filter(v => t - v < 36e5); if (l.length >= 30) return false; l.push(t); this.ips.set(ip, l); return true }
+  // 가장 먼저 가입한 사람이 서버 주인이다
+  first(id) { if (this.ctx.storage.kv.get('owner')) return false; this.ctx.storage.kv.put('owner', id); return true }
+  isOwner(id) { return this.ctx.storage.kv.get('owner') === id }
+  claim(nick, id, old) {
+    const k = nick.toLowerCase(); if (OWNER_ONLY.includes(k) && !this.isOwner(id)) return 'reserved'
+    const r = this.sql.exec('SELECT id FROM names WHERE k=?', k).toArray()[0]; if (r && r.id !== id) return 'taken'
+    if (old) this.sql.exec('DELETE FROM names WHERE k=? AND id=?', old.toLowerCase(), id)
+    this.sql.exec('INSERT OR REPLACE INTO names(k,id) VALUES(?,?)', k, id); return ''
+  }
+  free(nick, id) { this.sql.exec('DELETE FROM names WHERE k=? AND id=?', nick.toLowerCase(), id) }
+  room(c, k, n) { if (k > 0) this.sql.exec('INSERT OR REPLACE INTO rooms(c,k,n,at) VALUES(?,?,?,?)', c, k, n, Date.now()); else this.sql.exec('DELETE FROM rooms WHERE c=?', c) }
+  rooms() { return this.sql.exec('SELECT c,k,n FROM rooms WHERE at>? ORDER BY k>=? , k DESC, at LIMIT 20', Date.now() - 2e5, CAP).toArray() }
+}
+
+// ───── 방 하나마다 하나 : 들어온 사람의 소식을 나머지에게 그대로 전한다. 이름은 서버가 아는 것만 쓴다
+export class Room extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.rate = new Map(); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')) }
+  all() { const l = []; for (const w of this.ctx.getWebSockets()) { const a = w.deserializeAttachment(); if (a && w.readyState === 1) l.push([w, a]) } return l.sort((a, b) => a[1].t - b[1].t) }
+  tell() { const l = this.all(), s = 'l' + JSON.stringify(l.map(([, a]) => [a.p, a.n, a.u, a.t])); for (const [w] of l) try { w.send(s) } catch (e) {} }
+  async report() { const l = this.all(), c = this.ctx.storage.kv.get('c'); if (c && this.ctx.storage.kv.get('o') && this.said !== (this.said = l.length + '|' + (l[0]?.[1].n || '') + '|' + Math.floor(Date.now() / 9e4))) await this.env.HUB.get(this.env.HUB.idFromName('hub'), near).room(c, l.length, l[0]?.[1].n || '') }
+  async fetch(req) {
+    const h = req.headers, [client, ws] = Object.values(new WebSocketPair()), u = h.get('x-u'), kv = this.ctx.storage.kv
+    this.sweep(); const l = this.all(), mine = l.filter(([, a]) => a.u === u)
+    // 같은 계정이 다시 들어오면 예전 연결을 끊고 자리를 이어받는다
+    for (const [w] of mine) { w.serializeAttachment(null); try { w.close(4002, 'moved') } catch (e) {} }
+    if (l.length - mine.length >= CAP) { ws.accept(); ws.close(4001, 'full'); return new Response(null, { status: 101, webSocket: client }) }
+    if (l.length === mine.length && !mine.length) { kv.put('c', h.get('x-c')); kv.put('o', h.get('x-o') === '1') }
+    const a = { p: rnd(4), n: decodeURIComponent(h.get('x-n')), u, t: mine.length ? mine[0][1].t : Date.now(), t0: Date.now() }
+    this.ctx.acceptWebSocket(ws); ws.serializeAttachment(a); ws.send('h' + JSON.stringify({ p: a.p, o: kv.get('o') ? 1 : 0 })); this.tell()
+    if (await this.ctx.storage.getAlarm() == null) await this.ctx.storage.setAlarm(Date.now() + 4e4)
+    this.ctx.waitUntil(this.report()); return new Response(null, { status: 101, webSocket: client })
+  }
+  webSocketMessage(ws, m) {
+    if (typeof m !== 'string' || m.length > 4600 || m[0] !== 'e') return
+    const a = ws.deserializeAttachment(); if (!a) return
+    const t = Date.now(), r = this.rate.get(a.p) || { n: 90, t }; r.n = Math.min(90, r.n + (t - r.t) * .045); r.t = t; this.rate.set(a.p, r); if (r.n < 1) return; r.n--
+    const s = 'e' + a.p + m.slice(1); for (const w of this.ctx.getWebSockets()) if (w !== ws && w.readyState === 1) try { w.send(s) } catch (e) {}
+  }
+  async gone(ws) { const a = ws.deserializeAttachment(); if (a) { this.rate.delete(a.p); ws.serializeAttachment(null) } this.tell(); await this.report() }
+  async webSocketClose(ws, code) { try { ws.close(code === 1005 || code === 1006 ? 1000 : code) } catch (e) {} await this.gone(ws) }
+  async webSocketError(ws) { await this.gone(ws) }
+  // 터널에 들어가거나 화면이 꺼져 소식이 끊긴 사람을 정리한다
+  sweep() { const t = Date.now(); let n = 0; for (const [w, a] of this.all()) { const at = Math.max(a.t0 || a.t, +(this.ctx.getWebSocketAutoResponseTimestamp(w) || 0)); if (t - at > 5e4) { w.serializeAttachment(null); try { w.close(4000, 'quiet') } catch (e) {} n++ } } return n }
+  async alarm() { if (this.sweep()) this.tell(); await this.report(); if (this.all().length) await this.ctx.storage.setAlarm(Date.now() + 4e4); else await this.ctx.storage.deleteAll() }
+}
+
+const acct = (env, id) => env.ACCOUNT.get(env.ACCOUNT.idFromName('u:' + id), near), hub = env => env.HUB.get(env.HUB.idFromName('hub'), near)
+function session(req) { const m = (req.headers.get('cookie') || '').match(/(?:^|;\s*)__Host-noah=([a-z0-9_]{4,16})\.([0-9a-f]{48})(?:;|$)/); return m ? { id: m[1], token: m[2] } : null }
+
+async function api(req, env, url) {
+  const p = url.pathname, me = session(req), ip = req.headers.get('cf-connecting-ip') || 'local'
+  if (req.method === 'GET') {
+    if (p === '/api/me') { if (!me) return json({ in: 0 }); const r = await acct(env, me.id).load(me.token); return r ? json({ in: 1, id: r.me.id, pid: r.me.pid, nick: r.me.nick, owner: r.me.owner, sid: r.sid, prev: r.prev, rev: r.rev, save: r.save }) : json({ in: 0 }, 200, cookie('', 0)) }
+    if (p === '/api/rooms') return me ? json({ l: await hub(env).rooms() }) : json({ err: 'login' }, 401)
+    return json({ err: 'none' }, 404)
+  }
+  if (req.method !== 'POST') return json({ err: 'none' }, 405)
+  if (req.headers.get('origin') !== url.origin) return json({ err: 'origin' }, 403) // 다른 사이트가 대신 누르지 못하게
+  if (+(req.headers.get('content-length') || 0) > 4e5) return json({ err: 'big' }, 413)
+  let b; try { b = await req.json() } catch (e) { return json({ err: 'bad' }, 400) } if (!b || typeof b !== 'object') return json({ err: 'bad' }, 400)
+  if (p === '/api/signup') {
+    if (!ID.test(b.id) || !KEY.test(b.key)) return json({ err: 'bad' }, 400)
+    if (!await hub(env).mayJoin(ip)) return json({ err: 'slow' }, 429)
+    const a = acct(env, b.id), r = await a.signup(b.id, b.key); if (r.err) return json(r, 409)
+    if (await hub(env).first(b.id)) await a.own()
+    return json({ ok: 1 }, 200, cookie(b.id + '.' + r.token, KEEP / 1e3))
+  }
+  if (p === '/api/login') { if (!ID.test(b.id) || !KEY.test(b.key)) return json({ err: 'wrong' }, 401); const r = await acct(env, b.id).login(b.key, ip); return r.err ? json(r, r.err === 'slow' ? 429 : 401) : json({ ok: 1 }, 200, cookie(b.id + '.' + r.token, KEEP / 1e3)) }
+  if (!me) return json({ err: 'login' }, 401)
+  const a = acct(env, me.id)
+  if (p === '/api/save') { if (typeof b.data !== 'string' || b.data.length > 3e5 || !Number.isInteger(b.rev) || typeof b.sid !== 'string' || !b.data.startsWith('{')) return json({ err: 'bad' }, 400); const r = await a.save(me.token, b.sid, b.rev, b.data); return json(r, r.err === 'login' ? 401 : r.err ? 409 : 200) }
+  if (p === '/api/logout') { await a.logout(me.token); return json({ ok: 1 }, 200, cookie('', 0)) }
+  const who = await a.who(me.token); if (!who) return json({ err: 'login' }, 401, cookie('', 0))
+  if (p === '/api/nick') { const n = typeof b.nick === 'string' ? b.nick.normalize('NFC').trim() : ''; if (!NICK.test(n)) return json({ err: 'bad' }, 400); const e = await hub(env).claim(n, me.id, who.nick); if (e) return json({ err: e }, 409); await a.setNick(n); return json({ ok: 1, nick: n }) }
+  if (p === '/api/password') { if (!KEY.test(b.key) || !KEY.test(b.old)) return json({ err: 'bad' }, 400); const r = await a.setKey(me.token, b.old, b.key, ip); return r.err ? json(r, r.err === 'slow' ? 429 : 401) : json({ ok: 1 }, 200, cookie(me.id + '.' + r.token, KEEP / 1e3)) }
+  if (p === '/api/delete') { if (!KEY.test(b.key)) return json({ err: 'bad' }, 400); const r = await a.wipe(me.token, b.key, ip); if (r.err) return json(r, r.err === 'slow' ? 429 : 401); if (r.nick) await hub(env).free(r.nick, me.id); return json({ ok: 1 }, 200, cookie('', 0)) }
+  return json({ err: 'none' }, 404)
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url)
+    try {
+      if (url.pathname.startsWith('/api/')) return await api(req, env, url)
+      const m = url.pathname.match(/^\/ws\/([A-Z0-9]{5})$/)
+      if (m && req.headers.get('upgrade') === 'websocket') {
+        if (!CODE.test(m[1]) || req.headers.get('origin') !== url.origin) return new Response('no', { status: 403 })
+        const s = session(req), who = s && await acct(env, s.id).who(s.token); if (!who || !who.nick) return new Response('login', { status: 401 })
+        const h = new Headers({ upgrade: 'websocket', 'x-u': who.pid, 'x-n': encodeURIComponent(who.nick), 'x-c': m[1], 'x-o': url.searchParams.get('o') === '1' ? '1' : '0' })
+        return env.ROOM.get(env.ROOM.idFromName('r:' + m[1]), near).fetch('https://room/', { headers: h })
+      }
+    } catch (e) { console.error(e && e.stack || e); return json({ err: 'server' }, 500) }
+    return env.ASSETS.fetch(req)
+  }
+}

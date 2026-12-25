@@ -1,0 +1,18 @@
+{
+  // 노아 : 화면(public)과 서버(src/index.js)를 함께 올린다
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "noah",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/ws/*"] },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ACCOUNT", "class_name": "Account" },
+      { "name": "HUB", "class_name": "Hub" },
+      { "name": "ROOM", "class_name": "Room" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Account", "Hub", "Room"] }],
+  "observability": { "enabled": true }
+}
