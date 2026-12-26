@@ -1,5 +1,5 @@
 // 노아 온라인 : 로그인, 캐릭터 저장, 실시간 방 연결. 서버는 같은 주소의 /api 와 /ws 이다
-const VER=27,Srv={me:null,sid:'',rev:0,data:'',dirty:0,busy:0,at:0,stop:'',err:''}
+const VER=28,Srv={me:null,sid:'',rev:0,data:'',dirty:0,busy:0,at:0,stop:'',err:''}
 let gotHero;Srv.hero=new Promise(ok=>gotHero=ok)
 async function call(p,b){let r=await fetch('/api/'+p,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{cache:'no-store'}),d=null;try{d=await r.json()}catch(e){}return d||{err:'server'}}
 // 비밀번호는 이 폰 안에서만 쓰고, 여러 번 갈아 만든 열쇠만 보낸다
