@@ -1415,6 +1415,7 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 #hView.spec #hMe,#hView.spec #hWallet,#hView.spec #hGoal,#hView.spec #hMate,#hView.spec #hLeft,#hView.spec #hSide,#hView.spec #hQk,#hView.spec #hBtns,#hView.spec #hHint,#hView.spec #hStick,#hView.spec #hPad,#hView.spec #hCall{display:none!important}
 @media(prefers-reduced-motion:reduce){.wt30 .u32,#hAsk{animation:none}}
 #hSpec .hFace{flex:none;margin:0 9px 0 8px;transform:scale(1.9)}
+#hNote[hidden]{display:none}#hNote{position:absolute;left:50%;bottom:calc(84px + var(--sb,0px));transform:translateX(-50%);z-index:20;width:max-content;max-width:88%;padding:11px 18px;border-radius:14px;background:#fff;color:#3a2670;font-size:14px;font-weight:800;text-align:center;box-shadow:0 0 0 2px #e9b949,0 10px 26px #000a;pointer-events:none;animation:nt35 .18s ease-out}@keyframes nt35{from{transform:translate(-50%,10px);opacity:0}}
 
 /* ───── VER 34 : 결투장 */
 #hDuel[hidden]{display:none}#hDuel{position:absolute;left:0;right:0;top:calc(10px + var(--gt));display:grid;grid-template-columns:1fr 62px 1fr;align-items:center;gap:6px;padding:0 10px;pointer-events:none;z-index:4}

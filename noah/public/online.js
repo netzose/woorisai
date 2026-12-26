@@ -1,5 +1,5 @@
 // 노아 온라인 : 로그인, 캐릭터 저장, 실시간 방 연결. 서버는 같은 주소의 /api 와 /ws 이다
-const VER=34,Srv={me:null,sid:'',rev:0,data:'',dirty:0,busy:0,at:0,stop:'',err:''}
+const VER=35,Srv={me:null,sid:'',rev:0,data:'',dirty:0,busy:0,at:0,stop:'',err:''}
 let gotHero;Srv.hero=new Promise(ok=>gotHero=ok)
 async function call(p,b){let r=await fetch('/api/'+p,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{cache:'no-store'}),d=null;try{d=await r.json()}catch(e){}return d||{err:'server'}}
 // 비밀번호는 이 폰 안에서만 쓰고, 여러 번 갈아 만든 열쇠만 보낸다
@@ -7,7 +7,7 @@ async function keyOf(id,pw){let t=new TextEncoder(),k=await crypto.subtle.import
 // ── 기록 : 게임이 저장하면 이 폰에 먼저 적어 두고, 20초마다 서버로 보낸다
 const bakK=()=>'noah.bak.'+Srv.me.pid,bak=()=>{if(Srv.me&&Srv.data)try{localStorage.setItem(bakK(),JSON.stringify({sid:Srv.sid,dirty:Srv.dirty,data:Srv.data}))}catch(e){}}
 self.NoahCloud={get pid(){return Srv.me?Srv.me.pid:''},has:k=>k==='hunt'||k==='nick',ask(){setTimeout(askHot,300+Math.random()*1500)},async nick(n,paid){let r=await call('nick',{nick:n});if(r.err)return r;Srv.me.nick=r.nick;paid();await push();lobbyK='';if(NET.ch){let c=code,o=NET.open;await leaveRoom();await joinRoom(c,o)}return r},async hot(g){try{let r=await call('hot',{g});if(r.ok)await askHot();return r}catch(e){return {err:'net'}}},get(k){return k==='nick'?Srv.me&&Srv.me.nick||undefined:Srv.data||undefined},find(n){return call('find?n='+encodeURIComponent(n)).catch(()=>null)},now:()=>askHot(1),async flush(){for(let i=0;i<60&&Srv.busy;i++)await new Promise(r=>setTimeout(r,100));Srv.dirty=1;await push()},set(k,v){if(k==='hunt'&&Srv.me&&v!==Srv.data){Srv.data=v;Srv.dirty=1;Srv.x=typeof hunt!=='undefined'&&hunt.px?hunt.px():null;if(Srv.x)Srv.x=JSON.parse(JSON.stringify(Srv.x));if(!Srv.bt)Srv.bt=setTimeout(()=>{Srv.bt=0;bak()},1500)}}}
-async function push(last){if(!Srv.me||!Srv.dirty||Srv.stop||!Srv.data||Srv.busy&&!last)return;let data=Srv.data,rev=Srv.rev+1,x=Srv.x,body=JSON.stringify({sid:Srv.sid,rev,data,hq:hunt.hotQ(),...(x&&x.po.length?{po:x.po}:{}),...(x&&x.ack.length?{ack:x.ack}:{}),...(x&&x.rej.length?{rej:x.rej}:{})});Srv.dirty=0;Srv.busy=1;Srv.at=Date.now()
+async function push(last){if(typeof hunt==='undefined'||typeof hunt.hotQ!=='function'||!Srv.me||!Srv.dirty||Srv.stop||!Srv.data||Srv.busy&&!last)return;let data=Srv.data,rev=Srv.rev+1,x=Srv.x,body=JSON.stringify({sid:Srv.sid,rev,data,hq:hunt.hotQ(),...(x&&x.po.length?{po:x.po}:{}),...(x&&x.ack.length?{ack:x.ack}:{}),...(x&&x.rej.length?{rej:x.rej}:{})});Srv.dirty=0;Srv.busy=1;Srv.at=Date.now()
  try{let r=await(await fetch('/api/save',{method:'POST',headers:{'content-type':'application/json'},body,keepalive:!!last&&body.length<60000})).json();if(r.ok||r.err==='rev'&&r.rev===rev){Srv.rev=rev;Srv.seen=Date.now();news(r)}else if(r.err==='moved'||r.err==='rev')halt('moved');else if(r.err==='login')halt('login');else Srv.dirty=1}catch(e){Srv.dirty=1}
  Srv.busy=0;bak()}
 setInterval(()=>{if(Date.now()-Srv.at>20000)push()},1000)
