@@ -1199,6 +1199,7 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 .hFl>.lk{max-width:132px;text-align:right;word-break:keep-all;line-height:1.4}
 #hunt .ht9 input{padding:0 5px;letter-spacing:-.5px}
 #hunt .hTwo.tr .hbn{padding:0 4px}
+#hBox .hStat .cd29{margin-top:2px;font-size:11px;opacity:.8}
 .rl21{--a:#ff9a3a;--b:#4fae5a;border-radius:20px;padding:10px 10px 12px;margin:0 0 9px;background:radial-gradient(120% 90% at 82% 0,#ffffff3d,transparent 60%),linear-gradient(150deg,var(--b),var(--a));box-shadow:inset 0 0 0 2px #ffffff66,0 4px 0 #2a1c8a52}
 .rl21.s2{--a:#e8486a;--b:#8a4af0}
 .rl21.s3{--a:#e86aa8;--b:#3a6ae0}
