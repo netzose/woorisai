@@ -1234,6 +1234,9 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 .tl21 em{font-style:normal;font-weight:800;font-size:13px}
 .tl21>i{grid-column:1/-1;height:9px;border-radius:9px;background:linear-gradient(90deg,#fff,#fff8d0) 0/var(--v) 100% no-repeat #8a40004d}
 @media(max-width:380px){.rlG{grid-template-columns:repeat(3,1fr)}}
+.ae25{display:grid;gap:8px;margin:10px 0 14px}
+.ae25 .hSw{margin:0}
+#hunt .ae25 .hbn{width:100%}
 /* ───── 산뜻한 화면 : 어두운 남색 대신 밝은 보라·하늘, 노란 단추, 색색의 메뉴 */
 :root{--glass:linear-gradient(180deg,#7463f2e6,#4f3fd6e6);--line:#ffffff80}
 #hShade{background:linear-gradient(#2a1a8a5c,transparent 13%,transparent 74%,#1c1260 160%)}
@@ -1284,5 +1287,3 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 .hAdv.a4{background:linear-gradient(135deg,#ff8fc4,#c85af0)}.hAdv.a5{background:linear-gradient(135deg,#b48cff,#7a3fe6)}.hAdv.a6{background:linear-gradient(135deg,#6ad8ff,#2f7ff0)}
 .hAdv strong{text-shadow:0 1px 3px #0007}#hBox .hAdv small{color:#fff;text-shadow:0 1px 2px #0007}
 #hBoxBody{padding-top:14px!important}
-.ae25{display:grid;gap:8px;margin:10px 0 14px}.ae25 .hSw{margin:0}
-#hunt .ae25 .hbn{width:100%}
