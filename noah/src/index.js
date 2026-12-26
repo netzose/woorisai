@@ -13,7 +13,7 @@ const same = (a, b) => { const x = enc.encode(a), y = enc.encode(b); return x.le
 const json = (o, status = 200, head = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...head } })
 const cookie = (v, age) => ({ 'set-cookie': COOKIE + '=' + v + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + age })
 const near = { locationHint: 'apac' }
-const VER = 33 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
+const VER = 34 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
 // 핫타임 : 이 닉네임만 모든 플레이어에게 보낼 수 있다. 닉네임은 겹칠 수 없고 서버가 확인한다
 const HOT_BY = ['전설', '악마']
 function cleanHot(g) {
@@ -27,6 +27,19 @@ function cleanHot(g) {
 // 거친 말은 가린다. 사이에 점이나 숫자를 끼워도 찾는다
 const BAD = ['시발', '씨발', '씨팔', '시팔', 'ㅅㅂ', 'ㅆㅂ', '병신', 'ㅂㅅ', '개새끼', '새끼', '좆', '존나', '졸라', '지랄', '미친년', '미친놈', '썅', '창녀', '걸레년', '니애미', '느금마', '엠창', '보지', '자지', '섹스', 'fuck', 'shit', 'bitch', 'porn'].map(w => new RegExp(Array.from(w).join('[\\s0-9.,*_~^!-]*'), 'gi'))
 const clean = t => { t = String(t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069]/g, ' ').replace(/\s+/g, ' ').trim(); t = Array.from(t).slice(0, 80).join(''); for (const r of BAD) t = t.replace(r, '♥♥'); return t }
+
+// ───── 선물 꾸러미와 교환 : 물건은 보내는 사람의 기록에서 빠지는 순간과 같은 때에 서버의 보낼 칸으로 옮겨진다
+// 꾸러미마다 번호가 있어 여러 번 와도 한 번만 전하고, 받는 사람의 기록에 들어갔다는 답이 온 뒤에야 지운다
+const PID = /^[a-z0-9]{10,26}$/, BOXN = 100, DAYN = 40
+const sg = o => { let a = 0xdeadbeef, b = 0x41c6ce57; const t = JSON.stringify(o); for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677) } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36) }
+function cleanPo(v) {
+  if (!v || typeof v !== 'object' || typeof v.id !== 'string' || !PID.test(v.id)) return null
+  const o = { id: v.id, to: typeof v.to === 'string' ? v.to.normalize('NFC').trim().slice(0, 16) : '', m: clean(typeof v.m === 'string' ? v.m : '').slice(0, 40), c: v.c, it: Array.isArray(v.it) ? v.it : [] }
+  if (!NICK.test(o.to) || !Number.isInteger(o.c) || o.c < 0 || o.c > 1e6 || o.it.length > 6 || !o.it.every(e => e && typeof e === 'object' && !Array.isArray(e)) || JSON.stringify(o.it).length > 3000 || !o.c && !o.it.length && !v.tr) o.bad = 1
+  if (v.tr != null) { if (typeof v.tr === 'string' && PID.test(v.tr) && typeof v.want === 'string' && /^[a-z0-9]{1,16}$/.test(v.want)) { o.tr = v.tr; o.want = v.want } else o.bad = 1 }
+  return o
+}
+const ids = l => (Array.isArray(l) ? l : []).filter(v => typeof v === 'string' && PID.test(v)).slice(0, 120)
 
 // ───── 계정 하나마다 하나 : 비밀번호 확인, 접속 표, 캐릭터 기록
 export class Account extends DurableObject {
@@ -54,13 +67,53 @@ export class Account extends DurableObject {
   async who(token) { const h = await sha(token), o = (this.kv.get('tokens') || []).find(o => o.end > Date.now() && same(o.h, h)); return o ? this.kv.get('me') || null : null }
   async logout(token) { const h = await sha(token); this.kv.put('tokens', (this.kv.get('tokens') || []).filter(o => o.h !== h)) }
   // 마지막에 연 화면만 기록할 수 있다. 두 폰이 서로의 기록을 덮어쓰지 않는다
-  async load(token) { const me = await this.who(token); if (!me) return null; const prev = this.kv.get('sid') || '', sid = rnd(8); this.kv.put('sid', sid); const s = this.kv.get('save'); return { me, sid, prev, rev: s ? s.rev : 0, save: s ? s.data : null } }
-  async save(token, sid, rev, data) {
+  async load(token) { const me = await this.who(token); if (!me) return null; const prev = this.kv.get('sid') || '', sid = rnd(8); this.kv.put('sid', sid); const s = this.kv.get('save'); return { me, sid, prev, rev: s ? s.rev : 0, save: s ? s.data : null, in: this.inbox() } }
+  async save(token, sid, rev, data, x) {
     const me = await this.who(token); if (!me) return { err: 'login' }
     if (this.kv.get('sid') !== sid) return { err: 'moved' }
     const s = this.kv.get('save'); if (rev !== (s ? s.rev : 0) + 1) return { err: 'rev', rev: s ? s.rev : 0 }
-    this.kv.put('save', { rev, data, at: Date.now() }); return { ok: 1, rev, born: me.at }
+    this.kv.put('save', { rev, data, at: Date.now() }); return { ok: 1, rev, born: me.at, ...this.parcels(me, x) }
   }
+  // 기록과 함께 온 꾸러미 : 기록을 적은 바로 그 순간에 보낼 칸(out)으로 옮기고, 받았다는 것은 받은 칸(in)에서 지운다
+  parcels(me, x) {
+    const r = {}, kv = this.kv; if (!x) { const l = this.inbox(); return l.length ? { in: l } : r }
+    if (x.po && x.po.length) {
+      const seen = kv.get('sent') || [], out = kv.get('out') || [], day = Math.floor(Date.now() / DAY), pd = kv.get('pd') || { d: 0, n: 0 }; if (pd.d !== day) { pd.d = day; pd.n = 0 } r.sent = []; r.back = []
+      for (const p of x.po) {
+        if (seen.includes(p.id)) { r.sent.push(p.id); continue }
+        const why = p.bad ? 'bad' : !p.u ? 'none' : p.u === me.id ? 'self' : !p.tr && pd.n >= DAYN ? 'many' : out.length >= 60 ? 'busy' : ''; if (why) { r.back.push([p.id, why]); continue }
+        if (!p.tr) pd.n++; seen.push(p.id); r.sent.push(p.id); out.push({ id: p.id, u: p.u, fu: me.id, f: me.nick, fp: me.pid, m: p.m, it: p.it, c: p.c, at: Date.now(), ...(p.tr ? { tr: p.tr, want: p.want } : {}) })
+      }
+      if (r.sent.length) { kv.put('sent', seen.slice(-400)); kv.put('out', out); kv.put('pd', pd) }
+    }
+    if (x.ack && x.ack.length || x.rej && x.rej.length) {
+      const l = kv.get('in') || [], a = new Set(x.ack || []), j = new Set(x.rej || []), left = l.filter(p => !a.has(p.id) && !j.has(p.id))
+      if (left.length !== l.length) { const out = kv.get('out') || [], n = out.length; for (const p of l) if (j.has(p.id) && !p.b && !p.tr) out.push({ id: p.id + 'b', u: p.fu, fu: me.id, f: me.nick, fp: me.pid, m: '', it: p.it, c: p.c, at: Date.now(), b: 2 }); if (out.length !== n) kv.put('out', out); kv.put('in', left) }
+    }
+    if ((kv.get('out') || []).length) this.ctx.waitUntil(this.flush())
+    const l = this.inbox(); if (l.length) r.in = l; return r
+  }
+  inbox() { return (this.kv.get('in') || []).map(({ fu, ...p }) => p) } // 보낸 사람의 아이디는 알려 주지 않는다. 닉네임만
+  async mail(token) { const me = await this.who(token); return me ? { me, in: this.inbox() } : null }
+  // 다른 계정(또는 교환을 맞춰 주는 곳)이 꾸러미를 넣는다. 같은 번호는 한 번만 받는다
+  take(p) {
+    if (!this.kv.get('me')) return 'none'; const l = this.kv.get('in') || [], got = this.kv.get('got') || []
+    if (got.includes(p.id)) return 'ok'; if (l.length >= BOXN && !p.b && !p.tr) return 'full'
+    const { u, want, ...q } = p; got.push(p.id); l.push(q); this.kv.put('got', got.slice(-600)); this.kv.put('in', l); return 'ok'
+  }
+  // 보낼 칸을 비운다. 전하지 못한 것은 알람이 다시 해 본다
+  async flush() {
+    if (this.fl) return; this.fl = 1
+    try {
+      for (const p of this.kv.get('out') || []) {
+        let r; try { r = p.tr ? await hub(this.env).offer(p) : await acct(this.env, p.u).take(p) } catch (e) { console.error('parcel', String(e)); continue }
+        if (r === 'full' || r === 'none') { if (p.b) { if (r === 'full') continue } else this.take({ ...p, id: p.id + 'b', m: '', b: r === 'full' ? 3 : 4 }) }
+        this.kv.put('out', (this.kv.get('out') || []).filter(q => q.id !== p.id))
+      }
+    } finally { this.fl = 0 }
+    if ((this.kv.get('out') || []).length) await this.ctx.storage.setAlarm(Date.now() + 15e3)
+  }
+  async alarm() { if (this.kv.get('me')) await this.flush() }
   // 음성 중계 열쇠는 로그인한 사람에게만, 10분에 스무 번까지 준다
   async ice(token) { const me = await this.who(token); if (!me || !me.nick) return 'login'; const t = Date.now(); this.iced = (this.iced || []).filter(v => t - v < 6e5); if (this.iced.length >= 20) return 'slow'; this.iced.push(t); return '' }
   setNick(nick) { const m = this.kv.get('me'); if (!m) return; this.kv.put('me', { ...m, nick }) }
@@ -79,6 +132,25 @@ export class Hub extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS names(k TEXT PRIMARY KEY, id TEXT NOT NULL)')
     this.sql.exec('CREATE TABLE IF NOT EXISTS rooms(c TEXT PRIMARY KEY, k INTEGER NOT NULL, n TEXT NOT NULL, at INTEGER NOT NULL)')
     this.sql.exec('CREATE TABLE IF NOT EXISTS hots(q INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, n TEXT NOT NULL, d TEXT NOT NULL)')
+    this.sql.exec('CREATE TABLE IF NOT EXISTS trades(t TEXT NOT NULL, u TEXT NOT NULL, d TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(t,u))')
+    this.sql.exec('CREATE TABLE IF NOT EXISTS posts(id TEXT PRIMARY KEY, u TEXT NOT NULL, d TEXT NOT NULL)')
+    this.sql.exec('CREATE TABLE IF NOT EXISTS tdone(id TEXT PRIMARY KEY, at INTEGER NOT NULL)')
+  }
+  find(l) { return l.map(n => { const r = this.sql.exec('SELECT id FROM names WHERE k=?', String(n).toLowerCase()).toArray()[0]; return r ? r.id : '' }) }
+  // ── 교환 : 두 사람이 낸 물건을 여기서 붙들고 있다가, 서로 본 것과 똑같으면 바꿔 주고 아니면 그대로 돌려준다
+  async offer(p) {
+    const t = Date.now(); if (this.sql.exec('SELECT id FROM tdone WHERE id=?', p.id).toArray().length) return 'ok'
+    if (this.sql.exec('SELECT u FROM trades WHERE t=? AND u=?', p.tr, p.fu).toArray().length) { this.send(p, p.fu, 1); this.sql.exec('INSERT OR REPLACE INTO tdone(id,at) VALUES(?,?)', p.id, t); await this.post(); return 'ok' }
+    this.sql.exec('INSERT INTO trades(t,u,d,at) VALUES(?,?,?,?)', p.tr, p.fu, JSON.stringify(p), t); this.sql.exec('INSERT OR REPLACE INTO tdone(id,at) VALUES(?,?)', p.id, t); this.sql.exec('DELETE FROM tdone WHERE at<?', t - 3 * DAY)
+    const l = this.sql.exec('SELECT d FROM trades WHERE t=?', p.tr).toArray().map(r => JSON.parse(r.d))
+    if (l.length > 1) { const [a, b] = l, ok = l.length === 2 && a.u === b.fu && b.u === a.fu && a.want === sg([b.it, b.c]) && b.want === sg([a.it, a.c]); for (const q of l) this.send(q, ok ? q.u : q.fu, ok ? 0 : 1); this.sql.exec('DELETE FROM trades WHERE t=?', p.tr) }
+    await this.post(); if (await this.ctx.storage.getAlarm() == null && this.sql.exec('SELECT count(*) AS n FROM trades').one().n) await this.ctx.storage.setAlarm(t + 5e4); return 'ok'
+  }
+  send(p, u, back) { const { want, u: _, ...q } = p; this.sql.exec('INSERT OR REPLACE INTO posts(id,u,d) VALUES(?,?,?)', p.id + (back ? 'b' : 't'), u, JSON.stringify({ ...q, id: p.id + (back ? 'b' : 't'), ...(back ? { b: 1 } : {}) })) }
+  async post() { for (const r of this.sql.exec('SELECT id,u,d FROM posts LIMIT 40').toArray()) try { await acct(this.env, r.u).take(JSON.parse(r.d)); this.sql.exec('DELETE FROM posts WHERE id=?', r.id) } catch (e) { console.error('post', String(e)) } if (this.sql.exec('SELECT count(*) AS n FROM posts').one().n) await this.ctx.storage.setAlarm(Date.now() + 1e4) }
+  async alarm() {
+    const t = Date.now(); for (const r of this.sql.exec('SELECT t,u,d FROM trades WHERE at<?', t - 45e3).toArray()) { this.send(JSON.parse(r.d), r.u, 1); this.sql.exec('DELETE FROM trades WHERE t=? AND u=?', r.t, r.u) }
+    await this.post(); if (this.sql.exec('SELECT count(*) AS n FROM trades').one().n && await this.ctx.storage.getAlarm() == null) await this.ctx.storage.setAlarm(t + 2e4)
   }
   // 한 곳에서 한 시간에 계정을 서른 개까지만 만든다
   mayJoin(ip) { const t = Date.now(); if (this.ips.size > 5000) this.ips.clear(); const l = (this.ips.get(ip) || []).filter(v => t - v < 36e5); if (l.length >= 30) return false; l.push(t); this.ips.set(ip, l); return true }
@@ -159,8 +231,9 @@ const line = (t, n) => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f-
 async function api(req, env, url) {
   const p = url.pathname, me = session(req), ip = req.headers.get('cf-connecting-ip') || 'local'
   if (req.method === 'GET') {
-    if (p === '/api/me') { if (!me) return json({ in: 0 }); const r = await acct(env, me.id).load(me.token); return r ? json({ in: 1, id: r.me.id, pid: r.me.pid, nick: r.me.nick, owner: r.me.owner, sid: r.sid, prev: r.prev, rev: r.rev, save: r.save, v: VER, hot: hotFor(await hub(env).hots(0), 0, r.me.at) }) : json({ in: 0 }, 200, cookie('', 0)) }
-    if (p === '/api/hot') { const w = me && await acct(env, me.id).who(me.token); return w ? json({ v: VER, hot: hotFor(await hub(env).hots(Math.max(0, +url.searchParams.get('q') || 0)), 0, w.at) }) : json({ err: 'login' }, 401) }
+    if (p === '/api/me') { if (!me) return json({ in: 0 }); const r = await acct(env, me.id).load(me.token); return r ? json({ in: 1, id: r.me.id, pid: r.me.pid, nick: r.me.nick, owner: r.me.owner, sid: r.sid, prev: r.prev, rev: r.rev, save: r.save, in: r.in, v: VER, hot: hotFor(await hub(env).hots(0), 0, r.me.at) }) : json({ in: 0 }, 200, cookie('', 0)) }
+    if (p === '/api/hot') { const w = me && await acct(env, me.id).mail(me.token); return w ? json({ v: VER, in: w.in, hot: hotFor(await hub(env).hots(Math.max(0, +url.searchParams.get('q') || 0)), 0, w.me.at) }) : json({ err: 'login' }, 401) }
+    if (p === '/api/find') { const n = (url.searchParams.get('n') || '').normalize('NFC').trim(); if (!me || !await acct(env, me.id).who(me.token)) return json({ err: 'login' }, 401); return json({ ok: NICK.test(n) && (await hub(env).find([n]))[0] ? 1 : 0 }) }
     if (p === '/api/rooms') return me ? json({ l: await hub(env).rooms() }) : json({ err: 'login' }, 401)
     if (p === '/api/ice') {
       if (!me) return json({ err: 'login' }, 401); const e = await acct(env, me.id).ice(me.token); if (e) return json({ err: e }, e === 'slow' ? 429 : 401)
@@ -185,7 +258,9 @@ async function api(req, env, url) {
   if (p === '/api/login') { if (!ID.test(b.id) || !KEY.test(b.key)) return json({ err: 'wrong' }, 401); const r = await acct(env, b.id).login(b.key, ip); return r.err ? json(r, r.err === 'slow' ? 429 : 401) : json({ ok: 1 }, 200, cookie(b.id + '.' + r.token, KEEP / 1e3)) }
   if (!me) return json({ err: 'login' }, 401)
   const a = acct(env, me.id)
-  if (p === '/api/save') { if (typeof b.data !== 'string' || b.data.length > 3e5 || !Number.isInteger(b.rev) || typeof b.sid !== 'string' || !b.data.startsWith('{')) return json({ err: 'bad' }, 400); const r = await a.save(me.token, b.sid, b.rev, b.data); if (r.ok) { r.v = VER; const h = hotFor(await hotNow(env), Number.isInteger(b.hq) ? b.hq : 1e15, r.born); if (h.length) r.hot = h; delete r.born } return json(r, r.err === 'login' ? 401 : r.err ? 409 : 200) }
+  if (p === '/api/save') { if (typeof b.data !== 'string' || b.data.length > 3e5 || !Number.isInteger(b.rev) || typeof b.sid !== 'string' || !b.data.startsWith('{')) return json({ err: 'bad' }, 400)
+    let x = null; if (b.po || b.ack || b.rej) { const po = (Array.isArray(b.po) ? b.po : []).slice(0, 12).map(cleanPo).filter(Boolean); if (po.length) { const l = await hub(env).find(po.map(v => v.to)); po.forEach((v, i) => { v.u = l[i] }) } x = { po, ack: ids(b.ack), rej: ids(b.rej) } }
+    const r = await a.save(me.token, b.sid, b.rev, b.data, x); if (r.ok) { r.v = VER; const h = hotFor(await hotNow(env), Number.isInteger(b.hq) ? b.hq : 1e15, r.born); if (h.length) r.hot = h; delete r.born } return json(r, r.err === 'login' ? 401 : r.err ? 409 : 200) }
   if (p === '/api/logout') { await a.logout(me.token); return json({ ok: 1 }, 200, cookie('', 0)) }
   const who = await a.who(me.token); if (!who) return json({ err: 'login' }, 401, cookie('', 0))
   if (p === '/api/err') { if (erN(ip)) console.error('client', JSON.stringify({ v: +b.v || 0, z: line(b.z, 12), m: line(b.m, 200), s: line(b.s, 500), ua: line(req.headers.get('user-agent'), 160) })); return json({ ok: 1 }) }
