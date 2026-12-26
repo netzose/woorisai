@@ -13,7 +13,7 @@ const same = (a, b) => { const x = enc.encode(a), y = enc.encode(b); return x.le
 const json = (o, status = 200, head = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...head } })
 const cookie = (v, age) => ({ 'set-cookie': COOKIE + '=' + v + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + age })
 const near = { locationHint: 'apac' }
-const VER = 22 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
+const VER = 23 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
 // 핫타임 : 이 닉네임만 모든 플레이어에게 보낼 수 있다. 닉네임은 겹칠 수 없고 서버가 확인한다
 const HOT_BY = ['전설', '악마']
 function cleanHot(g) {
@@ -151,6 +151,11 @@ let hotAt = 0, hotL = []
 const hotFor = (l, q, born) => l.filter(r => r.q > q && r.at > born).map(r => ({ q: r.q, at: r.at, ...JSON.parse(r.d) }))
 async function hotNow(env) { if (Date.now() - hotAt > 8000) { hotAt = Date.now(); hotL = await hub(env).hots(0) } return hotL }
 
+// 폰에서 난 게임 오류 : 오류 글만 서버 기록에 남긴다. 한 곳에서 1분에 다섯 개, 모두 합쳐 예순 개까지
+let erAt = 0, erC = new Map()
+const erN = ip => { const t = Date.now(); if (t - erAt > 6e4) { erAt = t; erC = new Map() } const n = (erC.get(ip) || 0) + 1, a = (erC.get('') || 0) + 1; erC.set(ip, n).set('', a); return n <= 5 && a <= 60 }
+const line = (t, n) => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069]/g, ' ').slice(0, n)
+
 async function api(req, env, url) {
   const p = url.pathname, me = session(req), ip = req.headers.get('cf-connecting-ip') || 'local'
   if (req.method === 'GET') {
@@ -183,6 +188,7 @@ async function api(req, env, url) {
   if (p === '/api/save') { if (typeof b.data !== 'string' || b.data.length > 3e5 || !Number.isInteger(b.rev) || typeof b.sid !== 'string' || !b.data.startsWith('{')) return json({ err: 'bad' }, 400); const r = await a.save(me.token, b.sid, b.rev, b.data); if (r.ok) { r.v = VER; const h = hotFor(await hotNow(env), Number.isInteger(b.hq) ? b.hq : 1e15, r.born); if (h.length) r.hot = h; delete r.born } return json(r, r.err === 'login' ? 401 : r.err ? 409 : 200) }
   if (p === '/api/logout') { await a.logout(me.token); return json({ ok: 1 }, 200, cookie('', 0)) }
   const who = await a.who(me.token); if (!who) return json({ err: 'login' }, 401, cookie('', 0))
+  if (p === '/api/err') { if (erN(ip)) console.error('client', JSON.stringify({ v: +b.v || 0, z: line(b.z, 12), m: line(b.m, 200), s: line(b.s, 500), ua: line(req.headers.get('user-agent'), 160) })); return json({ ok: 1 }) }
   if (p === '/api/nick') { const n = typeof b.nick === 'string' ? b.nick.normalize('NFC').trim() : ''; if (!NICK.test(n)) return json({ err: 'bad' }, 400); const e = await hub(env).claim(n, me.id, who.nick); if (e) return json({ err: e }, 409); await a.setNick(n); return json({ ok: 1, nick: n }) }
   if (p === '/api/hot') {
     if (!HOT_BY.includes(who.nick)) return json({ err: 'no' }, 403); const g = cleanHot(b.g); if (!g) return json({ err: 'bad' }, 400)

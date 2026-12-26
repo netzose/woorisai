@@ -1,5 +1,5 @@
 // 노아 온라인 : 로그인, 캐릭터 저장, 실시간 방 연결. 서버는 같은 주소의 /api 와 /ws 이다
-const VER=22,Srv={me:null,sid:'',rev:0,data:'',dirty:0,busy:0,at:0,stop:'',err:''}
+const VER=23,Srv={me:null,sid:'',rev:0,data:'',dirty:0,busy:0,at:0,stop:'',err:''}
 let gotHero;Srv.hero=new Promise(ok=>gotHero=ok)
 async function call(p,b){let r=await fetch('/api/'+p,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{cache:'no-store'}),d=null;try{d=await r.json()}catch(e){}return d||{err:'server'}}
 // 비밀번호는 이 폰 안에서만 쓰고, 여러 번 갈아 만든 열쇠만 보낸다
@@ -15,6 +15,9 @@ setInterval(()=>{if(Date.now()-Srv.at>20000)push()},1000)
 function news(r){if(!r)return;if(Array.isArray(r.hot)&&r.hot.length)hunt.gotHot(r.hot);if(r.v&&r.v!==VER&&!$('upd')){let b=document.createElement('button');b.id='upd';b.textContent='새 버전이 나왔어요 · 눌러서 새로 고침';b.style.cssText='position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:3000;width:auto;min-height:42px;padding:0 18px;border:0;border-radius:99px;background:#ffe08a;color:#3a1238;font:800 14px sans-serif;box-shadow:0 6px 20px #0008';b.onclick=async()=>{b.disabled=true;await push();location.reload()};document.body.append(b)}}
 async function askHot(){if(!Srv.me||!Srv.me.nick||Srv.stop||document.hidden||typeof hunt==='undefined')return;Srv.seen=Date.now();try{news(await call('hot?q='+hunt.hotQ()))}catch(e){}}
 setInterval(()=>{if(Date.now()-(Srv.seen||0)>60000)askHot()},3000)
+// 게임 오류 기록 : 오류 글과 난 자리만 보낸다. 아이디나 닉네임, 대화는 담지 않는다. 같은 오류는 한 번, 한 번 켤 때 다섯 개까지
+const erS=new Set,erGo=(m,st)=>{try{m=String(m||'').slice(0,200);if(!m||/ResizeObserver|^Script error|AbortError|NotAllowedError|Load failed|Failed to fetch|NetworkError/.test(m)||erS.has(m)||erS.size>4||!Srv.me||Srv.stop)return;erS.add(m);let z='';try{z=hunt.zone()}catch(e){}call('err',{m,s:String(st||'').replace(/https?:\/\/[^/\s]+\//g,'').split('\n').slice(0,5).join(' | ').slice(0,500),z:String(z),v:VER}).catch(()=>0)}catch(e){}}
+addEventListener('error',e=>{if(e.message)erGo(e.message,e.error&&e.error.stack||(e.filename||'')+':'+e.lineno+':'+e.colno)});addEventListener('unhandledrejection',e=>{let r=e.reason;if(r instanceof Error)erGo(r.name+' '+r.message,r.stack)})
 const leaving=()=>{bak();push(1)};addEventListener('pagehide',leaving);document.addEventListener('visibilitychange',()=>{if(document.hidden)leaving();else Link.wake()})
 function halt(why){if(Srv.stop)return;Srv.stop=why;Link.quit();lobbyK='';show('halt')}
 // ── 실시간 방
