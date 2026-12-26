@@ -13,13 +13,13 @@ const same = (a, b) => { const x = enc.encode(a), y = enc.encode(b); return x.le
 const json = (o, status = 200, head = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...head } })
 const cookie = (v, age) => ({ 'set-cookie': COOKIE + '=' + v + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + age })
 const near = { locationHint: 'apac' }
-const VER = 24 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
+const VER = 25 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
 // 핫타임 : 이 닉네임만 모든 플레이어에게 보낼 수 있다. 닉네임은 겹칠 수 없고 서버가 확인한다
 const HOT_BY = ['전설', '악마']
 function cleanHot(g) {
   if (!g || typeof g !== 'object') return null
   const o = { a: {}, h: [30, 60].includes(g.h) ? g.h : 0, o: 0, m: String(g.m || '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069]/g, ' ').trim().slice(0, 40) }
-  for (const k of Object.keys(g.a && typeof g.a === 'object' ? g.a : {}).slice(0, 24)) if (/^[a-z]{2,6}$/.test(k) && Number.isInteger(g.a[k]) && g.a[k] > 0) o.a[k] = Math.min(3e5, g.a[k])
+  for (const k of Object.keys(g.a && typeof g.a === 'object' ? g.a : {}).slice(0, 24)) if (/^[a-z]{2,6}$/.test(k) && Number.isInteger(g.a[k]) && g.a[k] > 0) o.a[k] = Math.min(999999999, g.a[k])
   if (Number.isSafeInteger(g.o) && g.o > Date.now() && g.o < Date.now() + 2 * DAY) o.o = g.o
   return Object.keys(o.a).length || o.h ? o : null
 }
@@ -94,10 +94,10 @@ export class Hub extends DurableObject {
   free(nick, id) { this.sql.exec('DELETE FROM names WHERE k=? AND id=?', nick.toLowerCase(), id) }
   // 모두에게 주는 핫타임. 7일 동안 두고, 그 전에 가입한 사람이 들어오면 한 번씩 받는다
   hotAdd(n, d) {
-    const t = Date.now(), r = this.sql.exec('SELECT count(*) AS n, max(at) AS last FROM hots WHERE at>?', t - DAY).one(); if (r.n >= 30) return { err: 'many' }; if (r.last && t - r.last < 4000) return { err: 'fast' }
+    const t = Date.now(), r = this.sql.exec('SELECT count(*) AS n, max(at) AS last FROM hots WHERE at>?', t - DAY).one(); if (r.n >= 1000) return { err: 'many' }; if (r.last && t - r.last < 4000) return { err: 'fast' }
     this.sql.exec('DELETE FROM hots WHERE at<?', t - 8 * DAY); return { q: this.sql.exec('INSERT INTO hots(at,n,d) VALUES(?,?,?) RETURNING q', t, n, d).one().q }
   }
-  hots(q) { return this.sql.exec('SELECT q,at,n,d FROM hots WHERE q>? AND at>? ORDER BY q LIMIT 60', q, Date.now() - 7 * DAY).toArray() }
+  hots(q) { return this.sql.exec('SELECT q,at,n,d FROM hots WHERE q>? AND at>? ORDER BY q LIMIT 200', q, Date.now() - 7 * DAY).toArray() }
   people() { return this.sql.exec('SELECT count(*) AS n FROM names').one().n }
   room(c, k, n) { if (k > 0) this.sql.exec('INSERT OR REPLACE INTO rooms(c,k,n,at) VALUES(?,?,?,?)', c, k, n, Date.now()); else this.sql.exec('DELETE FROM rooms WHERE c=?', c) }
   // 음성으로 한 달에 쓴 양(바이트)을 어림한다. 무료 1,000GB 를 넘기 전에 멈춘다
