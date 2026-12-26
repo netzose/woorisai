@@ -163,7 +163,7 @@ const WLM=15,wpow=l=>Math.pow(1.27,Math.min(l-1,9))*Math.pow(1.16,Math.max(0,l-1
 function rollOpt(ban,g=2){let l=OPT.map((_,i)=>i).filter(i=>!ban.includes(i)),t=l[rnd1(l.length)],q=Math.min(1,Math.pow(Math.random(),1.7)+g*.03),o=OPT[t];return [t,Math.round((o[2]+(o[3]-o[2])*q)*10)/10]}
 const optQ=o=>(o[1]-OPT[o[0]][2])/(OPT[o[0]][3]-OPT[o[0]][2]),optC=o=>{let q=optQ(o);return q>=.9?4:q>=.7?3:q>=.45?2:q>=.2?1:0},optTx=o=>OPT[o[0]][0]+' +'+o[1]+'%'
 function fillOpt(l,n,g){l=l.slice(0,n);while(l.length<n)l.push(rollOpt(l.map(v=>v[0]),g));return l}
-const okOpt=l=>{let s=[];return (Array.isArray(l)?l:[]).filter(v=>Array.isArray(v)&&OPT[v[0]]&&Number.isFinite(v[1])&&v[1]>=OPT[v[0]][2]&&v[1]<=OPT[v[0]][3]&&!s.includes(v[0])&&s.push(v[0])).slice(0,3)}
+const okOpt=l=>{let s=[];return (Array.isArray(l)?l:[]).filter(v=>Array.isArray(v)&&OPT[v[0]]&&Number.isFinite(v[1])&&v[1]>=OPT[v[0]][2]&&v[1]<=OPT[v[0]][3]&&!s.includes(v[0])&&s.push(v[0])).slice(0,4)}
 // 지금 낀 장비 셋과 무기의 옵션을 더한다
 let opT=-9e9,opV=[],sN=[0,0,0,0,0],sHp=0;function optv(i){let t=performance.now();if(t-opT>300||t<opT){opT=t;opV=OPT.map(()=>0);set21(opV);for(let l of [S.wo[S.job],...[0,1,2,3,4,5].map(s=>(eOn(s)||{}).o)])for(let o of l||[])opV[o[0]]+=o[1];{let t=wpT();if(t)if(typeof t[2]==='number')opV[t[2]]+=t[3];else if(t[2]==='all')for(let i of [0,2,4,5])opV[i]+=t[3]}opV=opV.map((v,k)=>Math.min(v,OPT[k][4])/100);opV[3]+=cvl('cdm');opV[4]+=cvl('asp');if(tbO())opV[4]=WXL[wkOf()][0]/100;opV[6]+=cvl('bos')}return opV[i]}
 // 바꾸기 : 잠근 옵션은 그대로 두고 나머지만 새로 정한다
