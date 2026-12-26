@@ -2,9 +2,30 @@
 const $=id=>document.getElementById(id)
 // 기록은 이 브라우저에 남는다. 저장이 막힌 곳에서는 켜 둔 동안만 기억한다
 const CLOUD=self.NoahCloud||null,VIEWS=self.NoahViews||{},mem={},ls=new Proxy({},{get(_,k){if(CLOUD&&CLOUD.has(k))return CLOUD.get(k);try{let v=localStorage.getItem('noah.'+String(k));if(v!=null)return v}catch(e){}return mem[k]},set(_,k,v){if(CLOUD&&CLOUD.has(k)){CLOUD.set(k,String(v));return true}mem[k]=String(v);try{localStorage.setItem('noah.'+String(k),String(v))}catch(e){}return true},deleteProperty(_,k){delete mem[k];try{localStorage.removeItem('noah.'+String(k))}catch(e){}return true}})
-let code='',side=0,page=0,sayTm=0
+let code='',side=0,page=0
 const SAFE={t:0,r:0,b:0,l:0}
-function toast(t){let e=$('toast');e.textContent=t;e.hidden=!t;clearTimeout(sayTm);sayTm=setTimeout(()=>e.hidden=true,3200)}
+// 알림 : 게임 안, 창 안, 첫 화면의 알림을 모두 여기서 띄운다. 최대 세 장까지 쌓이고, 연출이 나오는 동안에는 기다렸다가 보여 준다
+const NTK=['warn','info','mail','trade','duel','hot','folk','room','gear','up','coin','heart','cos','ok'],NTR=[['trade',/못한 물건을 돌려/],['hot',/핫타임.*(도착|보냈|켜졌)/],['warn',/없어요|모자라|못했|못해|않아서|않아요|필요해요|안 돼|막혔|끊|취소|그만뒀|멈췄|끝났어요|나중에|다음에|싶대요|가득 차|주세요|한 번 더|끼리만|만 보낼 수|까지 (담|올릴)|뒤에 신청|있을 때 (신청|볼)|아니에요|중이에요[.!]?$|중에는|아직|이미|예요\.$|먼저 .*해야|보기만|다 썼|잠근|가장 높은|지금 쓰는/],['trade',/교환|물건/],['duel',/대결|결투|기권[했해]/],['mail',/우편|편지|선물/],['folk',/지었어요|식구|놓았어요|건물|땅을/],['up',/강화|배웠|옵션이|더 좋은|번 칸에|승급|컬렉션|%를 받아요/],['heart',/쉬었|체력|일으켜|일어나|♥|같이 사냥|도와 달라/],['cos',/차림|칭호|닉네임|데미지 스킨|님이에요/],['room',/방[을에이 ]|들어왔|나갔|음성|마이크|모두에게|불렀|온대요|채팅|듣기만/],['coin',/동전|골드|젤리|장을 [샀썼]|무료 입장|뽑기권/],['gear',/무기|장비|갑옷|얻었어요/],['ok',/저장|가장 좋아요|바꿨어요|보냈|켰어요|껐어요|설치|거뒀|이겼|복사/]]
+const ntKind=t=>{for(let [k,r] of NTR)if(r.test(t))return k;return 'info'},ntIc=k=>'<i class="ni" style="--n:'+Math.max(0,NTK.indexOf(k))+'"></i>'
+const Nt={L:[],h:0,at:0,dk:'',
+ where(){let d=document.querySelectorAll('dialog[open]'),f=document.activeElement,t=$('tkBox'),ty=!!f&&/^(INPUT|TEXTAREA)$/.test(f.tagName)&&!/range|checkbox|radio/.test(f.type);return ty||t&&!t.hidden?'top':d.length?'win':view==='play'?'play':'top'},
+ wait(){let v=$('hView');return view==='play'&&!document.querySelector('dialog[open]')&&!!v&&(v.classList.contains('cine')||v.classList.contains('pgon'))},
+ put(){let e=$('toast'),w=this.where(),k=[...document.querySelectorAll('dialog[open]')].map(d=>d.id).join(),q=this.wait();if(e.dataset.w!==w)e.dataset.w=w;e.classList.toggle('off',q)
+  if(w==='play'){let H=innerHeight,a=$('hAuto'),r=a&&a.getBoundingClientRect(),l=$('hLog'),y=r&&r.height&&r.top>H*.45?H-r.top+12:H*.38;if(document.documentElement.classList.contains('u-land'))y=l&&l.children.length?H-l.getBoundingClientRect().top+8:SAFE.b+46;e.style.setProperty('--ny',Math.round(y)+'px')}
+  if(w==='win'){let b=[...document.querySelectorAll('dialog[open]')].pop().getBoundingClientRect();e.style.setProperty('--nx',Math.round(b.left+b.width/2)+'px');e.style.setProperty('--nw',Math.round(b.width-24)+'px')}
+  if(e.showPopover){if(!e.hasAttribute('popover'))e.setAttribute('popover','manual');let o=e.matches(':popover-open');if(!o||k!==this.dk)try{if(o)e.hidePopover();e.showPopover()}catch(x){}}
+  else{let d=[...document.querySelectorAll('dialog[open]')].pop()||document.body;if(e.parentNode!==d)d.append(e)}
+  this.dk=k;return q},
+ tick(ms){let q=this.put();if(!q)for(let c of this.L)if((c.left-=ms)<=0&&!c.out){c.out=1;c.e.classList.add('out');setTimeout(()=>{c.e.remove();this.L=this.L.filter(x=>x!==c);if(!this.L.length)this.stop()},matchMedia('(prefers-reduced-motion:reduce)').matches?0:210)}},
+ stop(){clearInterval(this.h);this.h=0;let e=$('toast');try{if(e.hidePopover&&e.matches(':popover-open'))e.hidePopover()}catch(x){}e.hidden=true},
+ clear(){for(let c of this.L)c.e.remove();this.L=[];this.stop()},
+ add(t,k){t=String(t==null?'':t);if(!t)return this.clear();let e=$('toast'),ms=Math.min(6000,2500+t.length*58),c=this.L.find(c=>c.t===t&&!c.out);if(c){c.left=ms;c.n++;let b=c.e.lastElementChild;b.hidden=false;b.textContent='×'+Math.min(99,c.n);b.animate&&b.animate([{transform:'scale(1.5)'},{transform:'none'}],180);return}
+  while(this.L.filter(c=>!c.out).length>=(innerHeight<700?2:3)){let o=this.L.find(c=>!c.out);o.e.remove();this.L=this.L.filter(x=>x!==o)}
+  let d=document.createElement('div');d.className='nt in';d.innerHTML=ntIc(k||ntKind(t))+'<span></span><b hidden></b>';d.children[1].textContent=t;e.hidden=false;e.append(d);c={t,e:d,left:ms,n:1};this.L.push(c);this.put()
+  if(d.offsetHeight>44){let r=document.createRange();r.selectNodeContents(d.children[1]);let w=Math.ceil(r.getBoundingClientRect().width)+1;if(w>40)d.children[1].style.width=w+'px'}
+  let h=d.offsetHeight+6,s=e.dataset.w==='top'?-1:1;if(d.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)for(let o of this.L)if(o!==c&&!o.out)o.e.animate([{transform:'translateY('+h*s+'px)'},{transform:'none'}],{duration:200,easing:'ease-out'})
+  setTimeout(()=>d.classList.remove('in'),260);if(!this.h){this.at=Date.now();this.h=setInterval(()=>{let n=Date.now(),q=n-this.at;this.at=n;this.tick(Math.min(q,1000))},100)}}}
+function toast(t,k){Nt.add(t,k)}
 function tidyName(v){return typeof v==='string'?Array.from(v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069]/g,'').trim()).slice(0,8).join(''):''}
 const me=()=>tidyName(ls.nick)||'나',hx=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 // 되돌릴 수 없는 일은 같은 단추를 한 번 더 눌러야 한다 (웹에서는 확인 창이 막힐 수 있다)
@@ -48,7 +69,7 @@ function got1(o,peer){if(o&&typeof o==='object'&&o.k==='hunt')hunt.net(o.d,peer)
 
 // ───── 첫 화면
 let view='',raf0=0
-function show(v){view=v;$('toast').hidden=true;$('title').hidden=v==='play';document.body.classList.toggle('titled',v!=='play');if(v==='play'){cancelAnimationFrame(raf0);page=7;hunt.enter(true)}else{if(page===7){page=0;hunt.enter(false)}drawTitle();paintLobby();scrollTo(0,0)}}
+function show(v){view=v;Nt.clear();$('title').hidden=v==='play';document.body.classList.toggle('titled',v!=='play');if(v==='play'){cancelAnimationFrame(raf0);page=7;hunt.enter(true)}else{if(page===7){page=0;hunt.enter(false)}drawTitle();paintLobby();scrollTo(0,0)}}
 function drawTitle(){cancelAnimationFrame(raf0);let c=$('sea'),still=matchMedia('(prefers-reduced-motion:reduce)').matches,run=t=>{if(view==='play')return;let w=innerWidth,h=innerHeight,wide=w>h&&h<620||w>=900,u=wide?Math.max(1,h/250):Math.max(1,w/190),W=Math.round(w/u),H=Math.round(h/u),k=3;if(c.width!==W*k||c.height!==H*k){c.width=W*k;c.height=H*k}hunt.title(c.getContext('2d'),W,H,still?2:t/1000,wide);raf0=requestAnimationFrame(run)};run(performance.now())}
 const btn=(t,f,p,off)=>'<button class="hbn'+(p?' go':'')+'" onclick="'+f+'"'+(off?' disabled':'')+'>'+t+'</button>'
 let lobbyK=''

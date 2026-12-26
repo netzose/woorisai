@@ -1833,8 +1833,7 @@ function arrow(x,y,c,s){let X=x-camX,Y=y-camY;if(X>4&&X<VW-4&&Y>30&&Y<VH*.7)retu
 function guide(){if(cap)return;for(let q of mates().slice(0,4))arrow(q.x,q.y-12,'#ff6f91','h');for(let m of M)if(m.boss)arrow(m.x,m.y-16,'#c23142','!')}
 function hud(){
  if(flashT>0){let f=flashT/.32;cx.globalAlpha=f*.34;cx.fillStyle=flashC;cx.fillRect(0,0,VW,VH);cx.globalAlpha=f*.8;for(let i=0;i<26;i++){let a=i*.2417+.1,R0=VW*.62+(i*17)%30,X=VW/2,Y=VH*.4;for(let k=0;k<9;k++)r(X+Math.cos(a)*(R0+k*9),Y+Math.sin(a)*(R0+k*9),1+k/3,1+k/3,'#fff')}cx.globalAlpha=1}
- pgVig();if(!(logoT>0)){if(pgCd)pgCard();else drawCut()}logo9D();if(banner&&!(logoT>.2)&&!(slow>0)&&cutT<=0&&!pgCd&&!(intT>.3)){let t=banner.t,k=cl(Math.min(t*4,Math.max(0,2.9-t)*5+.2),0,1),y=Math.round(VH*(banner.y?.44:.25)),g=cx.createLinearGradient(0,0,VW,0);g.addColorStop(0,'#0d0a2600');g.addColorStop(.25,'#0d0a26c8');g.addColorStop(.75,'#0d0a26c8');g.addColorStop(1,'#0d0a2600');cx.globalAlpha=k;cx.fillStyle=g;cx.fillRect(0,y-15,VW,31);text(banner.a,VW/2-(VW<240?9:0),y,banner.c||'#fff',12,'center','#1a1238');text(banner.b,VW/2-(VW<240?9:0),y+10,'#e4dcff',7,'center','#1a1238');cx.globalAlpha=1}
- if(P.down>0&&!PV){let y=Math.round(VH*.5),g=cx.createLinearGradient(0,0,VW,0);g.addColorStop(0,'#3a0a1800');g.addColorStop(.3,'#3a0a18d0');g.addColorStop(.7,'#3a0a18d0');g.addColorStop(1,'#3a0a1800');cx.fillStyle=g;cx.fillRect(0,y-12,VW,26);text(Q.on&&Q.z===P.z?jo(love(),'이','가')+' 곁에 오면 일어나요':P.z>100?'쓰러졌어요. 던전을 마칠게요':'쓰러졌어요. 집으로 돌아갈게요',VW/2,y,'#ffd2da',8);if(P.down>2.3)text(Math.ceil(P.down)+'초',VW/2,y+10,'#fff',8)}
+ pgVig();if(!(logoT>0)){if(pgCd)pgCard();else drawCut()}logo9D();bnDraw()
 }
 
 // ───── 둘이 함께 : 먼저 와 있던 사람이 몬스터를 움직인다
@@ -1951,7 +1950,7 @@ function netAny(d){ // 구역이 달라도 받는 신호
  if(d&&d.k==='i'){if(I(d.v,100,9999))mateV=d.v;if(okZ(d.z)&&!Q.on)invited(d.z);return}
  if(d&&d.k==='y'){if(inv){clearInterval(inv.h);inv=null}toast(d.o?jo(love(),'이','가')+' 지금 온대요! ♥':jo(love(),'은','는')+' 조금 이따 하고 싶대요');if(on&&busy()&&boxK==='duo')paintBox();return}
  if(d&&d.k==='l'&&on&&d.z===P.z)return
- if(d&&d.k==='l'&&on&&okZ(d.z)&&open2(d.z)){callZ=d.z;callP=Q.peer;$('hCall').hidden=false;$('hCallT').textContent=jo(love(),'이','가')+' '+(d.z===HOME?'우리 집':zn(d.z))+'에서 불러요!';sfx('up');clearTimeout(callT);callT=setTimeout(()=>$('hCall').hidden=true,15000);return}
+ if(d&&d.k==='l'&&on&&okZ(d.z)&&open2(d.z)){callZ=d.z;callP=Q.peer;$('hCall').hidden=false;$('hCallT').innerHTML=ntIc('room')+'<em></em>';$('hCallT').lastChild.textContent=jo(love(),'이','가')+' '+(d.z===HOME?'우리 집':zn(d.z))+'에서 불러요!';sfx('up');clearTimeout(callT);callT=setTimeout(()=>$('hCall').hidden=true,15000);return}
  net(d)
 }
 let callZ=0,callT=0,callP=''
@@ -1999,7 +1998,7 @@ auto:G(fl('M4 6.2v11.6l7.4-5.8zM12.2 6.2v11.6l7.4-5.8z')),x:G(ln('M6 6l12 12M18 
 function ico(n,s=2){if(n[0]==='s'&&+n.slice(1)>34)return '<i class="hi" style="width:'+24*s+'px;height:'+24*s+'px;background:url('+ulIc(+n.slice(1))+') 0 0/100% 100%;image-rendering:auto"></i>';if(n[0]==='m'&&n[2]==='X')return ico20('m_S',[...NB.a['X'+n[3]+'_1_0'],2],s*.86);if(n==='i_mst'||n==='i_grd')return ic12(n,14*s);if(n[0]==='w'&&n[2]==='_'&&+n.slice(3)>=W10B)return pic10(uid10(+n[1],+n.slice(3)),s);let a=A[n];if(a[4])return ico20(n,a,s);return '<i class="hi" style="width:'+a[2]*s+'px;height:'+a[3]*s+'px;background-position:-'+a[0]*s+'px -'+a[1]*s+'px;background-size:'+AW*s+'px '+AH*s+'px"></i>'}
 const pic=(n,b=56)=>{let a=A[n],s=Math.max(1,Math.min(3,Math.floor(b/Math.max(a[2],a[3])*2)/2));return '<span class="hPic">'+ico(n,s)+'</span>'}
 const hb=(t,f,main,off)=>'<button class="hbn'+(main?' go':'')+'" '+(off?'disabled':'')+' onclick="hunt.'+f+'">'+t+'</button>'
-function say(t){let e=$('hSay');if(!e)return;e.textContent=t;e.hidden=false;clearTimeout(sayT);sayT=setTimeout(()=>e.hidden=true,3200)}
+function say(t,k){toast(t,k)}
 const price=(c,w=0,s=0,j=0)=>[[ 'coin',c,S.coin],['wood',w,S.mat.wood],['stone',s,S.mat.stone],['jelly',j,S.mat.jelly]].filter(v=>v[1]).map(v=>'<span class="'+(v[2]<v[1]?'no':'')+'">'+ico('i_'+v[0],1.5)+num(v[1])+'</span>').join('')
 const can=(c,w=0,s=0,j=0)=>S.coin>=c&&S.mat.wood>=w&&S.mat.stone>=s&&S.mat.jelly>=j
 function pay(c,w=0,s=0,j=0){if(!can(c,w,s,j))return false;S.coin-=c;S.mat.wood-=w;S.mat.stone-=s;S.mat.jelly-=j;return true}
@@ -3421,7 +3420,7 @@ Object.assign(api,{pk30(i){pkT30=i;keepBox()},poS(k,v){if(k==='c'){let n=Math.mi
   let it=take30(PO.it);if(!it||PO.c>S.coin){PO.cf=0;PO.er='고른 물건이 바뀌었어요. 다시 골라 주세요.';keepBox();return}out30(PO.it);S.coin-=PO.c;S.po.push({id:id30(),to,m:PO.m.slice(0,40),it,c:PO.c});PO={to:'',m:'',c:0,it:[],cf:0,er:'',go:0};save();deck();sfx('win');NoahCloud.flush();if(busy()&&boxK==='post')open('mail')},
  giftTo(i){let q=duoL[i];if(!q)return;PO.to=q.nm;PO.cf=0;open('post')}})
 // ───── 서로 묻고 답하는 작은 창 (교환, 대결 신청)
-let ask30=null;function askOn(t,s,yes,no,sec=20,id=''){askOff();let e=$('hAsk');if(!e){$('hunt').insertAdjacentHTML('beforeend','<div id="hAsk" role="alertdialog" hidden></div>');e=$('hAsk')}let host=box().open?box():$('hunt');host.append(e);e.innerHTML='<strong></strong><small></small><div>'+hb('좋아요','askY(1)',true)+hb('나중에','askY(0)')+'</div>';e.children[0].textContent=t;e.children[1].textContent=s;e.hidden=false;sfx('up');buzz(40);ask30={yes,no,id,h:setTimeout(()=>api.askY(0),sec*1000)}}
+let ask30=null;function askOn(t,s,yes,no,sec=20,id=''){askOff();let e=$('hAsk');if(!e){$('hunt').insertAdjacentHTML('beforeend','<div id="hAsk" role="alertdialog" hidden></div>');e=$('hAsk')}let host=box().open?box():$('hunt');host.append(e);e.innerHTML='<p>'+ntIc(/대결|기권/.test(t)?'duel':'trade')+'<span><strong></strong><small></small></span></p><div>'+hb('좋아요','askY(1)',true)+hb('나중에','askY(0)')+'</div><u style="animation-duration:'+sec+'s"></u>';e.querySelector('strong').textContent=t;e.querySelector('small').textContent=s;e.hidden=false;sfx('up');buzz(40);ask30={yes,no,id,h:setTimeout(()=>api.askY(0),sec*1000)}}
 function askOff(){if(ask30){clearTimeout(ask30.h);ask30=null}if($('hAsk'))$('hAsk').hidden=true}
 api.askY=y=>{let a=ask30;askOff();if(a)y?a.yes():a.no()}
 const qOfU=u=>[...QS.values()].find(q=>q.u===u),to30=(q,d)=>send2({...d,to:q.u})
@@ -3481,7 +3480,7 @@ function netSp(d){if(d.k==='m'){if(Array.isArray(d.l))for(let m of M)if(!d.l.som
 function spBye(m){if(m.dead)return;m.dead=1;M=M.filter(q=>q!==m);if(m.boss)bossUp=false;let a=m.la==null?-1.57:m.la;if(m.k[0]==='X')for(let i=0;i<9;i++)F.push({k:'boom',x:m.x+rnd1(60)-30,y:m.y-rnd1(50),w:i*.08,vx:0,vy:0,t:.45,T:.45,R:14});else F.push({k:'ko',n:'m_'+m.k+'0',z:SC[m.k]||Z20[m.k]||1,x:m.x,y:m.y,vx:Math.cos(a)*(m.boss?26:120),vy:Math.sin(a)*(m.boss?14:80),g:0,t:.42,T:.42,l:m.l,s:Math.cos(a)<0?-1:1,H:m.boss?20:10});puff(m.x,m.y-8,8,['#fff','#ffe46a','#ffb0d0'],60)}
 const enter30=api.enter;api.enter=v=>{if(!v&&SP){spOff();P.z=HOME;P.x=160;P.y=170;reset()}if(!v){askOff();if(TR&&TR.st!=='go')tOff()}return enter30(v)}
 // ── 창이 열려 있을 때 하는 말은 창 안에도 보여 준다. 전에는 창 뒤에 가려서 보이지 않았다
-const say30=say;let snT=0;say=function(t){say30(t);if(!busy())return;let e=$('hNote');if(!e){box().insertAdjacentHTML('beforeend','<div id="hNote" role="status" hidden></div>');e=$('hNote')}e.textContent=t;e.hidden=false;clearTimeout(snT);snT=setTimeout(()=>e.hidden=true,3000)}
+// 창이 열려 있어도 알림(Nt)이 맨 앞에 보인다
 // 묻는 창은 창을 여닫아도 늘 맨 앞으로 옮기고, 답을 기다리는 신청은 다시 보낸다
 setInterval(()=>{if(!ask30)return;let h=box().open?box():$('hunt'),e=$('hAsk');if(e&&e.parentNode!==h)h.append(e)},250)
 setInterval(()=>{if(!on||!code)return;if(TR&&Date.now()-TR.t<9e5)tSync();if(typeof duBeat==='function')duBeat()},1500)
@@ -3548,6 +3547,11 @@ const enter31=api.enter;api.enter=v=>{if(!v&&PV){pvGone();P.z=HOME;P.x=160;P.y=1
 // 횃불의 흔들리는 빛과 떠다니는 모래 먼지
 function air31(){lit(()=>{for(let x of [14,306]){let g=Math.sin(tm*9+x)*.5+Math.sin(tm*23+x)*.5;glow(x,122,30+g*3,'#ffa04a',.42);glow(x,170,44,'#ff8a3a',.12,.5)}});for(let i=0;i<(lowQ?8:18);i++){let q=(tm*.05+i*.618)%1,x=30+(i*83%260)+Math.sin(tm*.6+i*2)*10,y=250-q*170;cx.globalAlpha=Math.sin(q*3.14)*.5;r(x,y,1,1,i%3?'#ffe6b8':'#ffffff')}cx.globalAlpha=1;if(Math.random()<.1&&!lowQ){let x=Math.random()<.5?14:306;F.push({k:'p',x:x+rn(-4,4),y:116,vx:rn(-6,6),vy:-rn(14,34),g:0,t:.8,c:Math.random()<.5?'#ffd24a':'#ff8a2e',s:1})}}
 
+// 가운데 알림(배너) : 지역 이름, 등장, 레벨 오름, 쓰러짐
+let bnK='',bnT='',bnB=null;$('hHud').insertAdjacentHTML('afterbegin','<div id="hBan" aria-live="polite"><strong></strong><span></span></div>')
+function bnDraw(){let v=null,dn=P.down>0&&!PV;if(dn)v={a:'쓰러졌어요'+(P.down>2.3?' · '+Math.ceil(P.down)+'초':''),b:Q.on&&Q.z===P.z?jo(love(),'이','가')+' 곁에 오면 일어나요':P.z>100?'던전을 마칠게요':'집으로 돌아갈게요',c:'#ff7084',y:2};else if(banner&&banner.t>.18&&!(logoT>.2)&&!(slow>0)&&cutT<=0&&!pgCd&&!(intT>.3))v=banner
+ let e=$('hBan'),k=v?v.a+'|'+(v.b||''):'';if(k===bnK&&(dn||v===bnB))return;let nw=dn?bnT!=='dn':!!v;bnK=k;bnB=v;bnT=dn?'dn':'';if(!v)return e.classList.remove('on')
+ e.children[0].textContent=v.a;e.children[1].textContent=v.b||'';e.style.setProperty('--c',v.c||'#ffffff');e.className='on'+(v.y===2?' dn':v.y?' mid':'');if(nw&&e.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)e.children[0].animate([{transform:'translateY(7px)',opacity:0},{transform:'none',opacity:1}],{duration:240,easing:'ease-out'})}
 api.zone=()=>P.z
 Object.assign(api,api9,api11,api13,api14);return api
 })()
