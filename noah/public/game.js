@@ -3012,7 +3012,7 @@ function ulCast(o,id,sl,ang,mine,dm,ex){let L=dm?dm.z:Z,k=1+.12*(sl-1),dw=mine&&
  if(!dm){brkAll(id,ULW-.25,ox,oy);dim(.5,ULW-.5);if(!ex&&o!==P)F.push({k:'nm',o,x:0,y:0,vx:0,vy:0,t:1.1,T:1.1,s:SKL[id][0],c:col})}
  if(big){ulT=ULE;ulI=id;cutIn(id);P.inv=Math.max(P.inv,ULE+.7);P.cheer=ULZ;sfx('boss');buzz([20,60,20,60,40],1);P.mv=0}
  if(id===38&&!lowQ||id===38)z.gh=[ulGh({...o,...(o===P?lk():{})},0),ulGh({...o,...(o===P?lk():{})},1)];
- z.mv=(z,dt)=>{if(!dm&&z.t<1.3){if(HZ.length)HZ=[];B=B.filter(b=>b.own)}
+ z.mv=(z,dt)=>{if(!dm&&!ex&&host&&z.t>PL0&&z.t<PL1)pull31(o,dt);if(!dm&&z.t<1.3){if(HZ.length)HZ=[];B=B.filter(b=>b.own)}
   if(z.t>=ULZ&&!z.go){z.go=1;if(big){flashT=.1;flashC=mixC(col,'#ffffff',.4);sfx('boom');buzz(40,1)}if(!dm)shake=Math.max(shake,big?.45:.2);for(let i=0;i<4;i++)shF(ox,oy-8,90+i*60,['#ffffff',col,wh9(col,.4),col][i],.7+i*.12,7-i,i*.06,.8);for(let i=0;i<(lowQ?14:34);i++){let e=i*.37,v=rn(160,420);gl9(ox,oy-10,Math.cos(e)*v,Math.sin(e)*v*.8,rn(.6,1.2),rn(4,9),i%3?wh9(col,.3):'#ffffff',{dr:2.6})}}
   while(z.r<ULR&&z.t>=ULZ+.06+z.r*ULG){let l=FS(),i=z.r++,n=l.length;if(!dm&&i%2===0)sfx(['crit','zap','ice','swing'][id-35]);if(!dm&&big)shake=Math.max(shake,.1);for(let q of l)blow(q,R()*6.28,1,.6);let v=lowQ?3:5,ps=[];for(let j=0;j<v;j++){let q=n?l[(i*3+j)%n]:null,far=j>=Math.min(n,v-2);ps.push(q&&!far?[q.x+rn(-5,5),q.y-(q.boss?rn(8,40):7),1]:[cl(z.CX+(R()-.5)*(dm?200:240),12,W-12),cl(z.CY+(R()-.5)*(dm?80:200),dm?26:44,H-10),0])}ULH[id](z,ps,i,l)}
   if(z.t>=ULF&&!z.b){z.b=1;for(let q of FS())blow(q,Math.atan2(q.y-oy,q.x-ox),28,.8);if(big){flashT=.15;flashC=['#fff0c0','#e8f0ff','#e6faff','#ffc0d0'][id-35];slow=Math.max(slow,.45)}if(!dm){shake=Math.max(shake,big?1:.4);sfx('boom');sfx('win');buzz([60,30,90],1)}ULB[id](z,FS())}
@@ -3339,6 +3339,16 @@ function ic26(g,c,n){let big=(k,i,W=100,H=100,dy=0)=>{let f=FX26[k][1][i];if(!f)
 setInterval(()=>{if(S&&S.fx&&!im26&&!document.hidden&&(S.fx.some(v=>v>9)||mates().some(q=>q.fx&&q.fx.some(v=>v>9))))need26()},1000);
 
 const cdS=v=>v<1?String(+v.toFixed(2)):v.toFixed(1).replace('.0','')
+// ───── VER 31 : 전맵기를 쓰는 동안 잡몹과 보스가 캐릭터 쪽으로 끌려온다. 움직이는 계산은 방을 이끄는 폰이 하고, 마지막 한 방에 밀려난다
+const PL0=ULZ-.04,PL1=ULF-.03;
+function pull31(o,dt){for(let m of M){if(m.dead||m.tf>0||m.in>0||m.k==='Rcry'||m.ai==='still'||m.pu===tm)continue;m.pu=tm;let id=m.id||0,b=m.boss,a0=Math.atan2(m.y-o.y,m.x-o.x),R=(m.r||8)+13+id%4*5+(b?8:0),a=a0+(b||hyp(m.x-o.x,m.y-o.y)<R+14?0:((id*7)%5-2)*.22),X=cl(o.x+Math.cos(a)*R,16,PW-16),Y=cl(o.y+2+Math.sin(a)*R*.82,40,PH-12),dx=X-m.x,dy=Y-m.y,e=hyp(dx,dy);m.kx=m.ky=0;m.h=0;if(e<1)continue;let v=Math.min(e,Math.min(b?170:240,e*(b?2.1:2.8)+(b?22:34))*dt);slide(m,dx/e*v,dy/e*v,true);if(Math.abs(o.x-m.x)>3)m.l=o.x<m.x?1:0;
+ if(e>16&&Math.random()<dt*(lowQ?5:11))gl9(m.x+rn(-5,5),m.y-rn(2,b?30:12),dx/e*60,dy/e*60,rn(.25,.45),rn(2.4,4.4),Math.random()<.4?'#ffffff':'#d8c8ff')}}
+function vort31(z){if(z.dm||z.t<PL0||z.t>PL1+.2)return;let o=z.o,x=o.x,y=o.y+1,A=cl((z.t-PL0)*5,0,1)*cl((PL1+.2-z.t)*5,0,1),c=z.col,R=96;smooth(()=>{nite(x,y,86,.5*A,.5);add9(()=>{for(let [k,s,w,a] of [[1,3.1,3,.9],[.62,-4.4,2,.6]]){cx.save();cx.translate(x,y);cx.scale(1,.5);cx.rotate(tm*s);cx.globalAlpha=a*A;cx.drawImage(galS(c,wh9(c,.45),w),-R*k,-R*k,R*2*k,R*2*k);cx.restore()}
+ for(let i=0;i<3;i++){let q=(tm*1.25+i/3)%1,r=128*(1-q)+10;cx.globalAlpha=Math.sin(q*3.1416)*.75*A;cx.strokeStyle=i%2?c:'#ffffff';cx.lineWidth=.6+1.6*q;cx.beginPath();cx.ellipse(x,y,r,r*.5,0,0,TAU);cx.stroke()}
+ let n=lowQ?7:14;for(let i=0;i<n;i++){let q=(tm*1.7+i*.618)%1,r=140*Math.pow(1-q,1.3)+14,e=i*TAU/n+q*1.5,l=[];for(let k=0;k<7;k++){let u=e-k*.055,v=r+k*4.4;l.push([x+Math.cos(u)*v,y+Math.sin(u)*v*.5])}tail9(l,1.7,i%3?wh9(c,.35):'#ffffff',Math.sin(q*3.1416)*A)}})});cx.globalAlpha=1}
+for(let i=35;i<39;i++){let f=ZLOW[i];ZLOW[i]=(z,x,y,al,c)=>{if(f)f(z,x,y,al,c);cx.globalAlpha=1;vort31(z)}}
+for(let i=35;i<39;i++)SKL[i][2]+='. 쓰는 동안 적과 보스를 끌어당겨요'
+
 api.zone=()=>P.z
 Object.assign(api,api9,api11,api13,api14);return api
 })()
