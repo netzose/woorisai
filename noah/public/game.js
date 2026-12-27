@@ -1644,7 +1644,7 @@ FXA.dw=(f,p)=>{if(!f.no){f.x1=f.o.x;f.y1=f.o.y;if(!f.o.dash&&p>.1)f.no=1}let dx=
 const GLC=l=>l>=15?RBC[Math.floor(tm*8)%6]:l>=13?'#ff9ae8':l>=10?'#69ffdf':'#ffe46a'
 function weapon(x,y,o){
  if(o.wk>=W10B&&WEP[o.job?1:0][o.wk]){if(o.down||o.cheer)return;if(weapon10(x,y,o,o.wl||1))return;o={...o,wk:0}}
- let t=o.job,lv=o.wl||1,kd=WEP[t][o.wk||0]||null,s=A[kd?'w'+t+'_'+o.wk:'i_'+WI[t]+wIx(lv)],up=s[3]-14;if(o.down||o.cheer)return;let gleam1=(x,y)=>gleam(lv,x+(up?1:0),y-(up?2:0))
+ let t=o.job?1:0,lv=o.wl||1,kd=WEP[t][o.wk||0]||null,s=A[kd?'w'+t+'_'+o.wk:'i_'+WI[t]+wIx(lv)],up=s[3]-14;if(o.down||o.cheer)return;let gleam1=(x,y)=>gleam(lv,x+(up?1:0),y-(up?2:0))
   if(!(o.at>0)){let d=o.l?-1:1,bob=o.mv?Math.floor(o.step*7)%2:0;cx.save();cx.translate(px(x+d*8),px(y-8+bob));cx.scale(d,1);if(!t)cx.rotate(.5);cx.drawImage(img,s[0],s[1],s[2],s[3],-5,-9-up,s[2],s[3]);gleam1(-5,-9);cx.restore();if(!o.mv||lv>12)mote(o,x+d*9,y-14,lv);return}
  let a=o.ang,p=1-o.at/.24
  cx.save();cx.translate(px(x),px(y-9));let q=t===0?a-1.2+p*2.4:a;cx.translate(Math.round(Math.cos(q)*11),Math.round(Math.sin(q)*9));cx.rotate(q+.785);cx.drawImage(img,s[0],s[1],s[2],s[3],-7,-7-up,s[2],s[3]);gleam1(-7,-7);cx.restore();mote(o,x+Math.cos(q)*18,y-9+Math.sin(q)*15,lv)
@@ -3027,7 +3027,7 @@ function ulCast(o,id,sl,ang,mine,dm,ex){let L=dm?dm.z:Z,k=1+.12*(sl-1),dw=mine&&
  let blow=(q,a,m,fz)=>{if(dm)demoHit(q,0,a,m>4?90:4,fz||0);else if(mine){hit(q,dw*m,a,m>4?120:0,fz||0,m>4?0:2);q.me=1}};
  if(!dm){brkAll(id,ULW-.25,ox,oy);dim(.5,ULW-.5);if(!ex&&o!==P)F.push({k:'nm',o,x:0,y:0,vx:0,vy:0,t:1.1,T:1.1,s:SKL[id][0],c:col})}
  if(big){ulT=ULE;ulI=id;cutIn(id);P.inv=Math.max(P.inv,ULE+.7);P.cheer=ULZ;sfx('boss');buzz([20,60,20,60,40],1);P.mv=0}
- if(id===38&&!lowQ||id===38)z.gh=[ulGh({...o,...(o===P?lk():{})},0),ulGh({...o,...(o===P?lk():{})},1)];
+ if(id===38&&!lowQ||id===38)z.gh=[0,1].map(l=>ulGh({...o,...(o===P||dm?lk():{})},l));
  z.mv=(z,dt)=>{if(!dm&&!ex&&host&&z.t>PL0&&z.t<PL1)pull31(o,dt);if(!dm&&z.t<1.3){if(HZ.length)HZ=[];B=B.filter(b=>b.own)}
   if(z.t>=ULZ&&!z.go){z.go=1;if(big){flashT=.1;flashC=mixC(col,'#ffffff',.4);sfx('boom');buzz(40,1)}if(!dm)shake=Math.max(shake,big?.45:.2);for(let i=0;i<4;i++)shF(ox,oy-8,90+i*60,['#ffffff',col,wh9(col,.4),col][i],.7+i*.12,7-i,i*.06,.8);for(let i=0;i<(lowQ?14:34);i++){let e=i*.37,v=rn(160,420);gl9(ox,oy-10,Math.cos(e)*v,Math.sin(e)*v*.8,rn(.6,1.2),rn(4,9),i%3?wh9(col,.3):'#ffffff',{dr:2.6})}}
   while(z.r<ULR&&z.t>=ULZ+.06+z.r*ULG){let l=FS(),i=z.r++,n=l.length;if(!dm&&i%2===0)sfx(['crit','zap','ice','swing'][id-35]);if(!dm&&big)shake=Math.max(shake,.1);for(let q of l)blow(q,R()*6.28,1,.6);let v=lowQ?3:5,ps=[];for(let j=0;j<v;j++){let q=n?l[(i*3+j)%n]:null,far=j>=Math.min(n,v-2);ps.push(q&&!far?[q.x+rn(-5,5),q.y-(q.boss?rn(8,40):7),1]:[cl(z.CX+(R()-.5)*(dm?200:240),12,W-12),cl(z.CY+(R()-.5)*(dm?80:200),dm?26:44,H-10),0])}ULH[id](z,ps,i,l)}
