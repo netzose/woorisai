@@ -1471,3 +1471,16 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 #upd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:3000;display:flex;align-items:center;gap:9px;width:max-content;max-width:calc(100vw - 24px);min-height:48px;margin:0;padding:0 7px 0 11px;border:0;border-radius:15px;background:var(--ng2);box-shadow:inset 0 0 0 1px var(--nl),0 6px 20px #0006;color:#fff;font-size:14px;font-weight:700;white-space:nowrap}#upd b{padding:8px 13px;border-radius:10px;background:#fff;color:#23262d;font-size:13.5px}#upd:disabled{opacity:.6}
 @media(prefers-reduced-motion:reduce){.nt,.nt.in,#hBan,#toast{animation:none;transition:none}}
 
+/* ───── VER 40 : 콤보 */
+#hunt #hCmb{--s:1.5px;position:absolute;right:calc(68px + var(--gr));top:calc(158px + var(--gt));display:grid;justify-items:end;gap:2px;opacity:0;transform:translate(10px,var(--dy,0px));transition:opacity .35s,transform .35s;pointer-events:none;color:#fff}
+#hunt #hCmb.on{opacity:1;transform:translate(0,var(--dy,0px));transition-duration:.12s,.18s}
+#hCmb canvas{display:block;width:calc(var(--w,60)*var(--s));height:calc(24*var(--s));transform-origin:100% 60%}
+#hCmb i{display:block;width:92px;height:5px;padding:1px;box-sizing:border-box;border-radius:9px;background:#14162499;box-shadow:0 0 0 1px #ffffff30}
+#hCmb i b{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--c1,#7fa8f0),var(--c2,#fff));transform-origin:100% 50%}
+#hCmb small{margin-top:1px;padding:1px 8px 2px;border-radius:8px;background:#2b2e36b8;font-size:11.5px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000c,0 0 4px #0008}
+#hCmb[data-l="1"]{--c1:#f0951a;--c2:#fff0a0}#hCmb[data-l="2"]{--c1:#ee4a1c;--c2:#ffd08a}#hCmb[data-l="3"]{--c1:#c83ae0;--c2:#ffc4ee}#hCmb[data-l="4"]{--c1:#6a3cf0;--c2:#58f0e0}
+:where(html.u-big) #hunt #hCmb{--s:2px;right:calc(158px + var(--gr));top:calc(96px + var(--gt))}:where(html.u-big) #hCmb i{width:120px;height:6px}:where(html.u-big) #hCmb small{font-size:13px}
+:where(html.u-short:not(.u-big):not(.u-land)) #hunt #hCmb{--s:1.3px;top:calc(150px + var(--gt));right:calc(64px + var(--gr))}
+:where(html.u-land) #hunt #hCmb{--s:1.4px;right:calc(236px + var(--gr));top:calc(108px + var(--gt))}
+@media(prefers-reduced-motion:reduce){#hunt #hCmb,#hunt #hCmb.on{transition:none;transform:translate(0,var(--dy,0px))}}
+

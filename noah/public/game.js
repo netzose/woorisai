@@ -563,7 +563,7 @@ function burst(x,y,a,p,mg,fx=-1){if(fx>=0)return hitFx(fx,x,y,a,p);let C=mg?['#f
 function hit(m,d,ang,kb=70,fz=0,soft=0){ // 내 공격이 몬스터에 닿음. soft 는 동료의 공격
  if(m.pv){if(!PV||PV.ph!=='go')return;d=pvD(d)}
  let my=soft!==1;if(my&&!noOpt)fz=wpHit(m,d,ang,fz,soft);let c=Math.random()<.12+(my?perk('crit'):0),pw=c||kb>=120||d>dmgW()*1.8?2:1;m.la=ang;m.sq=.18;if(!soft){m.me=1;impact(pw,ang);buzz(pw>1?22:12)}burst(m.x,m.y-(m.boss?18:8)-m.h,ang,soft?.4:pw,my?S.job:CJ,soft?-1:S.fx[1]);if(!S.job&&!soft&&hyp(m.x-P.x,m.y-P.y)<48)P.lg=.14;d=Math.max(1,Math.round(d*(.9+Math.random()*.2)*(c?1.7+(my?optv(3):0):1)*(my&&m.boss?1+optv(6):1)*(P.buff?1.2:1)*(fv>0?1.5:1)))
- brHit(m,d,c,my);if(my&&!noOpt)onHit(m,d)
+ brHit(m,d,c,my);if(my)cbHit(d);if(my&&!noOpt)onHit(m,d)
  m.fl=m.boss||fv>0||S.fx[0]>=0||S.fx[1]>=0?.05:.1;pop(m.x,m.y-(m.boss?44:20)-m.h,d,c?'#ffe46a':'#fff',c);if(my&&S.dm&&N.length)dmPut(N[N.length-1],m,c);if(my&&!soft&&wkOf()>=W10B)hit10(m,ang);if(S.fx[1]<0)F.push({k:'imp',x:m.x+rnd1(7)-3,y:m.y-(m.boss?18:8)-m.h,t:.16,T:.16,vx:0,vy:0,c:S.job?'#ffb5f0':'#ffe9a0',R:c?11:7,a:rnd1(3)*.5});sfx(c&&!soft?'crit':'hit')
  let kx=Math.cos(ang)*(m.boss?kb*.12:kb*2.2),ky=Math.sin(ang)*(m.boss?kb*.12:kb*2.2)
  if(fz)m.fz=Math.max(m.fz||0,m.boss?fz*.35:fz)
@@ -834,7 +834,7 @@ function step(dt){if(SP)return stepSp(dt)
  B=B.filter(b=>b.t>0);moveFx(dt)
 }
 function trim34(n){F=F.filter(f=>!(n>0&&!f.end&&!f.hit&&n--))}
-function moveFx(dt){if(logoT>0)logoT-=dt
+function moveFx(dt){cbStep(dt);if(logoT>0)logoT-=dt
  if(GH.length&&tm-GH[0].t0>GHT)GH=GH.filter(g=>tm-g.t0<GHT)
  for(let d of D){d.t+=dt;if(d.h>0||d.v>0){d.h+=d.v*dt;d.v-=260*dt;if(d.h<0){d.h=0;d.v=0}}
   let q=hyp(P.x-d.x,P.y-d.y);if(d.t>.45&&!P.down&&(q<46||d.t>9)){let a=Math.atan2(P.y-d.y,P.x-d.x),v=Math.min(q,170*dt);d.x+=Math.cos(a)*v;d.y+=Math.sin(a)*v;if(q<9){d.x=-99;take(d.k)}}}
@@ -1839,7 +1839,7 @@ function arrow(x,y,c,s){let X=x-camX,Y=y-camY;if(X>4&&X<VW-4&&Y>30&&Y<VH*.7)retu
 function guide(){if(cap)return;for(let q of mates().slice(0,4))arrow(q.x,q.y-12,'#ff6f91','h');for(let m of M)if(m.boss)arrow(m.x,m.y-16,'#c23142','!')}
 function hud(){
  if(flashT>0){let f=flashT/.32;cx.globalAlpha=f*.34;cx.fillStyle=flashC;cx.fillRect(0,0,VW,VH);cx.globalAlpha=f*.8;for(let i=0;i<26;i++){let a=i*.2417+.1,R0=VW*.62+(i*17)%30,X=VW/2,Y=VH*.4;for(let k=0;k<9;k++)r(X+Math.cos(a)*(R0+k*9),Y+Math.sin(a)*(R0+k*9),1+k/3,1+k/3,'#fff')}cx.globalAlpha=1}
- pgVig();if(!(logoT>0)){if(pgCd)pgCard();else drawCut()}logo9D();bnDraw()
+ pgVig();if(!(logoT>0)){if(pgCd)pgCard();else drawCut()}logo9D();bnDraw();cbDraw()
 }
 
 // ───── 둘이 함께 : 먼저 와 있던 사람이 몬스터를 움직인다
@@ -3624,6 +3624,22 @@ lz2(f,p){let S=lzS(f.c,f.l,f.d),A=p<.08?p/.08:1-Math.pow((p-.08)/.92,2),q=1-p*p,
  lit(()=>{for(let [w,c,a] of [[6,f.c,.28],[2.6,f.c,.8],[1,'#ffffff',.95]]){cx.globalAlpha=A*a;cx.strokeStyle=c;cx.lineWidth=w*q+.2;cx.strokeRect(f.x+1,f.y+1,f.L-2,f.H-2)}})}})
 // 쏘기 전 : 가는 조준선과 빛을 모으는 구슬
 function lzAim(h,p,A0){let [c,l,d]=HC[h.s],u=Math.cos(h.a),v=Math.sin(h.a),X=h.x,Y=h.y-(h.h>0?6:0),k=p*p;lit(()=>{lzLine(X,Y,h.a,h.L,3+3*k,lzS(c,l,d).g,A0*(.5+.5*k));lzLine(X,Y,h.a,h.L,.9+.5*k,[[0,'#ffffff',1],[.45,l,.8],[1,c,0]],A0*(.35+.65*k)*(.8+.2*Math.sin(tm*38)));if(h.h>0){glow(X,Y,h.w*(1+2.6*k),c,.85*A0);glow(X,Y,h.w*(.3+1.1*k),'#ffffff',A0);for(let i=0;i<(lowQ?5:10);i++){let s=1-((tm*1.7+i*.618)%1),a=i*2.4+h.n,r=6+s*h.w*3.6;slit(X+Math.cos(a)*r,Y+Math.sin(a)*r*.86,a,3+s*5,.9,i%3?c:l,(1-s)*A0*(.4+.6*p))}}});cx.globalAlpha=1}
+
+// ───── VER 40 콤보 : 내 공격과 스킬이 맞을 때마다 하나씩. 3초 동안 못 맞히면 끝난다
+const CB={n:0,t:0,sum:0,max:0,dirty:0,at:0,off:0,cu:0,dy:0},CBT=3,CBL=[0,20,50,100,300],cbLv=n=>{let l=0;for(let i=1;i<5;i++)if(n>=CBL[i])l=i;return l}
+const im40=new Image;im40.src='c40.png'
+$('hHud').insertAdjacentHTML('beforeend','<div id="hCmb" aria-hidden="true"><canvas></canvas><i><b></b></i><small></small></div>')
+function cbHit(d){if(CB.t<=0){CB.n=0;CB.sum=0}CB.n++;CB.sum+=d;CB.t=CBT;CB.dirty=1;if(CB.n>CB.max)CB.max=CB.n}
+function cbStep(dt){if(CB.t>0&&!(ulT>0||intT>0||pgCd||cutT>0&&0)){CB.t-=dt;if(CB.t<=0){CB.t=0;CB.off=.7;CB.dirty=1}}else if(CB.off>0){CB.off-=dt;if(CB.off<=0)CB.dirty=1}}
+function cbDraw(){let e=$('hCmb');
+ // 스킬 이름 띠가 지나가는 동안에는 그 아래로 비켜 있는다
+ let cu=cutT>.12&&CB.t>0?1:0;if(cu!==CB.cu){CB.cu=cu;let dy=0;if(cu){let b=$('hCanvas').getBoundingClientRect(),q=e.getBoundingClientRect(),k=b.height/VH;dy=Math.max(0,Math.round(b.top+(VH*.2+26)*k+8-(q.top-(CB.dy||0))))}CB.dy=dy;e.style.setProperty('--dy',dy+'px')}
+if(CB.t>0&&CB.n>1)e.children[1].firstChild.style.transform='scaleX('+(CB.t/CBT).toFixed(3)+')'
+ if(!CB.dirty||!im40.naturalWidth)return;CB.dirty=0;let on1=CB.n>1&&(CB.t>0||CB.off>0);e.classList.toggle('on',on1&&CB.t>0);if(!on1||CB.t<=0)return
+ let s=String(CB.n),L=cbLv(CB.n),Z=4,c=e.firstChild,x=c.getContext('2d'),W=s.length*15+6+39,a=0;if(c.width!==W*Z||c.height!==24*Z){c.width=W*Z;c.height=24*Z;c.style.setProperty('--w',W)}else x.clearRect(0,0,c.width,c.height)
+ for(let q of s){x.drawImage(im40,+q*20*Z,L*24*Z,20*Z,24*Z,a*Z,0,20*Z,24*Z);a+=15}x.drawImage(im40,200*Z,L*24*Z,im40.naturalWidth-200*Z,24*Z,(a+6)*Z,0,im40.naturalWidth-200*Z,24*Z)
+ e.dataset.l=L;e.children[2].textContent='피해 '+num(Math.round(CB.sum))
+ let big=CB.n===CBL[L]&&L>0||CB.n%100===0,t=performance.now();if(c.animate&&(big||t-CB.at>70)&&!matchMedia('(prefers-reduced-motion:reduce)').matches){CB.at=t;c.animate([{transform:big?'scale(1.75)':'scale(1.22)',filter:big?'brightness(2.2)':'brightness(1.35)'},{transform:'none',filter:'none'}],{duration:big?340:130,easing:'cubic-bezier(.2,.9,.3,1)'})}}
 
 api.zone=()=>P.z
 Object.assign(api,api9,api11,api13,api14);return api
