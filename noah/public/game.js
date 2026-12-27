@@ -152,7 +152,7 @@ setInterval(()=>{if(!code)return;if(msT){msT=0;send2({k:'ms',d:msDay().d,a:msDay
 function cleanDay(v){if(!v||!okT(v.t))return null;return {s:okD(v.s)?v.s:'',a:okD(v.a)?v.a:'',b:okD(v.b)?v.b:'',t:v.t}}
 // ───── 1.80 스킬 : 네 종류에 다섯 가지씩. 뽑아서 세 칸에 끼운다. 이름, 쿨타임(초), 설명, 색
 const SKC=['범위기','속사기','CC기','힐링','전맵기'],SKL=[
-['별똥별 비',4,'적이 모인 곳에 별이 여덟 번 쏟아져요','#ffe46a'],['회오리바람',6,'앞으로 나아가며 적을 빨아들여 계속 때려요','#a8ecff'],['큰 파도',7,'커다란 파도가 앞의 적을 모두 밀어내요','#6fc0ff'],['장미 폭풍',8,'꽃잎이 세 번 퍼져 나가며 넓게 베어요','#ff7fa8'],['은하 대폭발',14,'별빛을 모았다가 아주 넓게 터뜨려요','#b48cff'],
+['별똥별 비',4,'적이 모인 곳에 별이 여덟 번 쏟아져요','#ffe46a'],['회오리바람',6,'앞으로 나아가며 적을 빨아들여 계속 때려요','#a8ecff'],['큰 파도',7,'커다란 파도가 앞의 적을 모두 밀어내요. 보스는 더 아파요','#6fc0ff'],['장미 폭풍',8,'꽃잎이 세 번 퍼져 나가며 넓게 베어요. 보스는 더 아파요','#ff7fa8'],['은하 대폭발',14,'별빛을 모았다가 아주 넓게 터뜨려요. 보스는 더 아파요','#b48cff'],
 ['바람 화살',3,'화살 여덟 발을 빠르게 쏴요','#8fe0b0'],['고드름 난사',4,'부채꼴로 고드름을 퍼부어요. 잠깐 얼어요','#a8ecff'],['돌아오는 별',5,'별 세 개가 날아갔다 돌아오며 두 번 베어요','#ffe46a'],['하트 연발',7,'적을 따라가는 하트 스무 발을 쏟아 내요','#ff7fb0'],['천 번의 칼날',10,'가까운 적들을 눈 깜짝할 사이에 열여섯 번 베어요','#ffffff'],
 ['덩굴 묶기',8,'덩굴이 자라 적을 2초쯤 붙잡아요','#7fe07a'],['우렁찬 함성',8,'주변 적을 멀리 밀어내고 어지럽게 해요','#ffd24a'],['포근한 자장가',10,'넓은 곳의 적이 4초 동안 잠들어요','#c8a4ff'],['블랙홀',12,'적을 한곳으로 끌어모은 뒤 터뜨려요','#8f7cff'],['시간 정지',16,'보이는 모든 적과 탄환을 멈춰요','#fff0a0'],
 ['응급 치료',10,'내 체력을 28% 채워요','#ff9ac0'],['치유의 샘',13,'샘 안에 있으면 6초 동안 계속 회복해요','#8fe0ff'],['하트 나누기',12,'나와 친구가 25% 회복해요. 붙어 있으면 37%','#ff5f91'],['수호의 방패',14,'8초 동안 모두를 보호막으로 감싸요','#6fc0ff'],['천사의 축복',22,'모두 50% 회복하고, 쓰러진 친구를 일으켜요','#fff6b8']]
@@ -999,7 +999,7 @@ let dimT=0,dimA=0,dimM=0;const dim=(a,t)=>{dimM=Math.max(dimM,a);dimT=Math.max(d
 function dimStep(dt){dimT=Math.max(0,dimT-dt);let to=dimT>0?dimM:0;dimA+=(to-dimA)*Math.min(1,dt*9);if(!dimT)dimM=0}
 // ───── 스킬이 하는 일. Z 는 잠시 남아 있는 것들(회오리, 샘, 블랙홀, 바닥 자국 …)
 let Z=[],DEMO=null
-const foesOf=d=>d?d.m:M,SKP=[.95,1.6,5.8,2.25,12.6,.45,.42,1.5,.84,1.753,1.2,1.5,.6,.34,2.6,0,0,0,0,0,12,1.3,9,2.4,23,2.1,1.1,3.4,1.2,2.7,20,.7,5.5,4,50,1.5,1.5,1.5,1.5]
+const foesOf=d=>d?d.m:M,SKP=[.95,1.6,5.8,2.25,12.6,.45,.617,1.5,.84,1.753,1.2,1.5,.6,.34,2.6,0,0,0,0,0,12,1.3,9,2.4,23,2.1,1.1,3.4,1.2,2.7,20,1.3,5.5,4,50,1.5,1.5,1.5,1.5]
 function demoHit(q,d,a,kb,fz){q.fl=.1;q.sq=.18;q.kx=(q.kx||0)+Math.cos(a)*kb*2.2;q.ky=(q.ky||0)+Math.sin(a)*kb*2.2;if(fz)q.fz=Math.max(q.fz||0,fz)}
 function healMe(p,c='#8fe066'){if(P.down||P.hp>=hpMax())return;let n=Math.max(1,Math.round(hpMax()*p));P.hp=Math.min(hpMax(),P.hp+n);brAdd('s',n);pop(P.x,P.y-30,'+'+n,c,p>.2)}
 function healC(p,f){for(let C of CS)if(!C.down&&C.hp<C.mh&&(!f||f(C)))C.hp=Math.min(C.mh,C.hp+C.mh*p)}
@@ -1009,7 +1009,7 @@ const RBC=['#ff6f7d','#ffa04a','#ffe46a','#7fe07a','#6fc0ff','#b48cff'],PNK=['#f
 const FOL34=new Set([4,12,13,20,22,24,25,29,32,34]);
 function cast2(o,id,sl,ang,mine,dm=null,ex=0){if(id>34)return ulCast(o,id,sl,ang,mine,dm,ex);if(mine&&!dm&&skCt(id)===3)brHelp();
  let L=dm?dm.z:Z,FS=()=>foesOf(dm),k=1+.12*(sl-1),dw=mine&&!dm?dmgW()*(ex||PWR[skLv()])*k*(SKP[id]||0):0,ox=o.x,oy=o.y,ca=Math.cos(ang),sa=Math.sin(ang),col=SKL[id][3],g0=skG(id),pal=ex?1:0
- let blow=(q,a,kb,fz,m=1)=>{if(dm)demoHit(q,0,a,kb,fz);else{if(fz>.5&&id!==6){q.fk=id;q.fkT=tm+4.8}if(mine){hit(q,dw*m,a,kb,fz,pal?1:[1,5,6,8,9,12,13,21,26,31].includes(id)&&m<5||id===32&&m<1?2:0);if(!pal)q.me=1}}},near=(x,y,R,f)=>{for(let q of FS())if(!q.dead&&!(q.in>0&&q.boss)&&hyp(q.x-x,q.y-y)<R+(q.r||6))f(q)}
+ let M42=PV?id===6?.42/.617:id===31?.7/1.3:1:1,B42=PV?1:id===2?1.85:id===3?2:id===4?2.13:1,blow=(q,a,kb,fz,m=1)=>{if(dm)demoHit(q,0,a,kb,fz);else{if(fz>.5&&id!==6){q.fk=id;q.fkT=tm+4.8}if(mine){hit(q,dw*m*(q.boss?B42:1)*M42,a,kb,fz,pal?1:[1,5,6,8,9,12,13,21,26,31].includes(id)&&m<5||id===32&&m<1?2:0);if(!pal)q.me=1}}},near=(x,y,R,f)=>{for(let q of FS())if(!q.dead&&!(q.in>0&&q.boss)&&hyp(q.x-x,q.y-y)<R+(q.r||6))f(q)}
  let tg=null,td=175;for(let q of FS())if(!q.dead){let e=hyp(q.x-ox,q.y-oy);if(e<td){td=e;tg=q}}
  let lim=dm?dm.w:PW,bot=dm?dm.h:PH-8,top=dm?20:40,X=cl(tg?tg.x:ox+ca*62,14,lim-14),Y=cl(tg?tg.y:oy+sa*56,top,bot-2),add=v=>{let z={id,o,t:0,n:0,x:ox,y:oy,ang,every:.3,...v};L.push(z);return z},quake=(v,b)=>{if(!dm){shake=Math.max(shake,ex?v*.5:v);if(b)sfx(b)}},dark=(a,t)=>{if(!dm&&!ex)dim(a,t);else if(dm)dm.dim=Math.max(dm.dim||0,t)}
  // 겨냥한 적을 따라가는 자리. 그 적이 쓰러지면 가까운 다음 적으로 옮긴다
