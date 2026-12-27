@@ -1484,3 +1484,8 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 :where(html.u-land) #hunt #hCmb{--s:1.4px;right:calc(236px + var(--gr));top:calc(108px + var(--gt))}
 @media(prefers-reduced-motion:reduce){#hunt #hCmb,#hunt #hCmb.on{transition:none;transform:translate(0,var(--dy,0px))}}
 
+#bg45{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:#0a0826b8}dialog #bg45{position:fixed}
+#bg45>div{width:min(300px,82%);padding:18px 20px;border-radius:16px;background:#3a3d48e6;color:#fff;text-align:center}
+#bg45 strong{display:block;font-size:17px}#bg45 i{display:block;height:9px;margin:13px 0 9px;border-radius:5px;background:#ffffff2e;overflow:hidden}#bg45 b{display:block;height:100%;width:0;background:#fff}#bg45 span{font-size:14px;color:#dfe2ea}
+#hunt .tk45 .hbn{min-height:50px;padding:8px 4px;font-size:16px}
+

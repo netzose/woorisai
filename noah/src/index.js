@@ -13,7 +13,7 @@ const same = (a, b) => { const x = enc.encode(a), y = enc.encode(b); return x.le
 const json = (o, status = 200, head = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...head } })
 const cookie = (v, age) => ({ 'set-cookie': COOKIE + '=' + v + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + age })
 const near = { locationHint: 'apac' }
-const VER = 44 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
+const VER = 45 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
 // 핫타임 : 이 닉네임만 모든 플레이어에게 보낼 수 있다. 닉네임은 겹칠 수 없고 서버가 확인한다
 const HOT_BY = ['전설', '악마']
 function cleanHot(g) {
@@ -41,6 +41,9 @@ function cleanPo(v) {
 }
 const ids = l => (Array.isArray(l) ? l : []).filter(v => typeof v === 'string' && PID.test(v)).slice(0, 120)
 
+// ───── 폰·컴퓨터 알림 : 자동 사냥 시간이 다 되면 브라우저 회사의 알림 서버로 신호만 보낸다. 글은 폰의 sw.js 가 띄운다
+const PUSH = /^https:\/\/([a-z0-9-]+\.)*(googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)\/[\x21-\x7e]{10,600}$/
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 // ───── 계정 하나마다 하나 : 비밀번호 확인, 접속 표, 캐릭터 기록
 export class Account extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.kv = ctx.storage.kv; this.bad = [] }
@@ -113,7 +116,9 @@ export class Account extends DurableObject {
     } finally { this.fl = 0 }
     if ((this.kv.get('out') || []).length) await this.ctx.storage.setAlarm(Date.now() + 15e3)
   }
-  async alarm() { if (this.kv.get('me')) await this.flush() }
+  async alarm() { if (!this.kv.get('me')) return; await this.flush(); const b = this.kv.get('bell'); if (!b) return; if (b.at <= Date.now() + 2e3) { this.kv.delete('bell'); await hub(this.env).ring(b.ep) } else await this.wakeBy(b.at) }
+  async wakeBy(t) { const a = await this.ctx.storage.getAlarm(); if (a == null || a > t) await this.ctx.storage.setAlarm(t) }
+  async bell(token, ep, sec) { if (!await this.who(token)) return 'login'; if (!sec) { this.kv.delete('bell'); return '' } const at = Date.now() + sec * 1e3; this.kv.put('bell', { ep, at }); await this.wakeBy(at); return '' }
   // 음성 중계 열쇠는 로그인한 사람에게만, 10분에 스무 번까지 준다
   async ice(token) { const me = await this.who(token); if (!me || !me.nick) return 'login'; const t = Date.now(); this.iced = (this.iced || []).filter(v => t - v < 6e5); if (this.iced.length >= 20) return 'slow'; this.iced.push(t); return '' }
   setNick(nick) { const m = this.kv.get('me'); if (!m) return; this.kv.put('me', { ...m, nick }) }
@@ -147,6 +152,10 @@ export class Hub extends DurableObject {
     await this.post(); if (await this.ctx.storage.getAlarm() == null && this.sql.exec('SELECT count(*) AS n FROM trades').one().n) await this.ctx.storage.setAlarm(t + 5e4); return 'ok'
   }
   send(p, u, back) { const { want, u: _, ...q } = p; this.sql.exec('INSERT OR REPLACE INTO posts(id,u,d) VALUES(?,?,?)', p.id + (back ? 'b' : 't'), u, JSON.stringify({ ...q, id: p.id + (back ? 'b' : 't'), ...(back ? { b: 1 } : {}) })) }
+  // 알림을 보낼 때 쓰는 서명 열쇠. 처음 한 번 만들어 이 안에만 둔다
+  async pushKey() { let k = this.ctx.storage.kv.get('push'); if (!k) { const g = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']); k = { j: await crypto.subtle.exportKey('jwk', g.privateKey), p: b64u(await crypto.subtle.exportKey('raw', g.publicKey)) }; const o = this.ctx.storage.kv.get('push'); if (o) k = o; else this.ctx.storage.kv.put('push', k) } return k }
+  async pushPub() { return (await this.pushKey()).p }
+  async ring(ep) { try { const k = await this.pushKey(), key = await crypto.subtle.importKey('jwk', k.j, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']), t = b64u(enc.encode('{"typ":"JWT","alg":"ES256"}')) + '.' + b64u(enc.encode(JSON.stringify({ aud: new URL(ep).origin, exp: Math.floor(Date.now() / 1e3) + 36e3, sub: 'https://noah.net-zose.workers.dev' }))), g = b64u(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(t))); const r = await fetch(ep, { method: 'POST', headers: { ttl: '3600', urgency: 'high', authorization: 'vapid t=' + t + '.' + g + ', k=' + k.p } }); if (!r.ok) console.warn('push', r.status) } catch (e) { console.warn('push', String(e)) } }
   async post() { for (const r of this.sql.exec('SELECT id,u,d FROM posts LIMIT 40').toArray()) try { await acct(this.env, r.u).take(JSON.parse(r.d)); this.sql.exec('DELETE FROM posts WHERE id=?', r.id) } catch (e) { console.error('post', String(e)) } if (this.sql.exec('SELECT count(*) AS n FROM posts').one().n) await this.ctx.storage.setAlarm(Date.now() + 1e4) }
   async alarm() {
     const t = Date.now(); for (const r of this.sql.exec('SELECT t,u,d FROM trades WHERE at<?', t - 45e3).toArray()) { this.send(JSON.parse(r.d), r.u, 1); this.sql.exec('DELETE FROM trades WHERE t=? AND u=?', r.t, r.u) }
@@ -234,6 +243,7 @@ async function api(req, env, url) {
     if (p === '/api/me') { if (!me) return json({ in: 0 }); const r = await acct(env, me.id).load(me.token); return r ? json({ in: 1, id: r.me.id, pid: r.me.pid, nick: r.me.nick, owner: r.me.owner, sid: r.sid, prev: r.prev, rev: r.rev, save: r.save, in: r.in, v: VER, hot: hotFor(await hub(env).hots(0), 0, r.me.at) }) : json({ in: 0 }, 200, cookie('', 0)) }
     if (p === '/api/hot') { const w = me && await acct(env, me.id).mail(me.token); return w ? json({ v: VER, in: w.in, hot: hotFor(await hub(env).hots(Math.max(0, +url.searchParams.get('q') || 0)), 0, w.me.at) }) : json({ err: 'login' }, 401) }
     if (p === '/api/find') { const n = (url.searchParams.get('n') || '').normalize('NFC').trim(); if (!me || !await acct(env, me.id).who(me.token)) return json({ err: 'login' }, 401); return json({ ok: NICK.test(n) && (await hub(env).find([n]))[0] ? 1 : 0 }) }
+    if (p === '/api/bell') return me ? json({ k: await hub(env).pushPub() }) : json({ err: 'login' }, 401)
     if (p === '/api/rooms') return me ? json({ l: await hub(env).rooms() }) : json({ err: 'login' }, 401)
     if (p === '/api/ice') {
       if (!me) return json({ err: 'login' }, 401); const e = await acct(env, me.id).ice(me.token); if (e) return json({ err: e }, e === 'slow' ? 429 : 401)
@@ -261,6 +271,7 @@ async function api(req, env, url) {
   if (p === '/api/save') { if (typeof b.data !== 'string' || b.data.length > 3e5 || !Number.isInteger(b.rev) || typeof b.sid !== 'string' || !b.data.startsWith('{')) return json({ err: 'bad' }, 400)
     let x = null; if (b.po || b.ack || b.rej) { const po = (Array.isArray(b.po) ? b.po : []).slice(0, 12).map(cleanPo).filter(Boolean); if (po.length) { const l = await hub(env).find(po.map(v => v.to)); po.forEach((v, i) => { v.u = l[i] }) } x = { po, ack: ids(b.ack), rej: ids(b.rej) } }
     const r = await a.save(me.token, b.sid, b.rev, b.data, x); if (r.ok) { r.v = VER; const h = hotFor(await hotNow(env), Number.isInteger(b.hq) ? b.hq : 1e15, r.born); if (h.length) r.hot = h; delete r.born } return json(r, r.err === 'login' ? 401 : r.err ? 409 : 200) }
+  if (p === '/api/bell') { const n = Number.isInteger(b.s) ? Math.max(0, Math.min(18000, b.s)) : 0; if (n && (typeof b.ep !== 'string' || !PUSH.test(b.ep))) return json({ err: 'bad' }, 400); const e = await a.bell(me.token, b.ep, n); return e ? json({ err: e }, 401) : json({ ok: 1 }) }
   if (p === '/api/logout') { await a.logout(me.token); return json({ ok: 1 }, 200, cookie('', 0)) }
   const who = await a.who(me.token); if (!who) return json({ err: 'login' }, 401, cookie('', 0))
   if (p === '/api/err') { if (erN(ip)) console.error('client', JSON.stringify({ v: +b.v || 0, z: line(b.z, 12), m: line(b.m, 200), s: line(b.s, 500), ua: line(req.headers.get('user-agent'), 160) })); return json({ ok: 1 }) }
