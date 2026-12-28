@@ -78,10 +78,12 @@ export function grantBox(kv,b){
   }else return {err:'invalid'}
  }
  const page=valid(b.page)?Math.min(b.page,Math.max(0,Math.ceil(count/8)-1)):0
- const items=[]
- for(let i=count-page*8;i>0&&items.length<8;i--)items.push(get(i))
- let fresh=0
- for(let i=count;i>0&&i>count-60;i--)if(!get(i)?.claimed)fresh++
+ // 받지 않은 것을 맨 앞에 둔다. 방금 받은 것(b.id)은 어느 쪽에 있든 함께 알려 준다
+ const wait=[],done=[]
+ for(let i=count;i>0;i--)(i>count-400&&!get(i)?.claimed?wait:done).push(i)
+ const items=[...wait,...done].slice(page*8,page*8+8).map(get)
+ if(get(b.id)&&!items.some(x=>x.id===b.id))items.push(get(b.id))
+ const fresh=wait.length
  const bonuses={}
  const data=kv.get('save')?.data
  if(data&&(data.includes('"grantId"')||data.includes('"wpGrants"'))){

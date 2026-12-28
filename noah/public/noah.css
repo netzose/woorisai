@@ -1532,3 +1532,8 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 .hJob.off{opacity:.55}
 @media (min-width:700px),(orientation:landscape) and (max-height:560px){#hJobs .jc{flex-direction:row;max-width:900px}#hJobs .jk{flex:1;flex-direction:column;padding:0 12px 12px;text-align:center}#hJobs strong,#hJobs .js{justify-content:center}}
 
+/* 교환 : 재화 고르기 */
+.cu67{display:grid;gap:7px;margin:10px 0 14px}.cu67>div{display:grid;grid-template-columns:34px minmax(0,1fr) 104px 52px;align-items:center;gap:8px;padding:7px 9px;border-radius:12px;background:linear-gradient(180deg,#2c1f52,#1a1136);box-shadow:inset 0 0 0 1px #5b4a88}.cu67>.on{box-shadow:inset 0 0 0 2px #ffd76a}.cu67>.no{opacity:.45}.cu67 i{display:grid;place-items:center;font-style:normal}.cu67 span{min-width:0;display:grid}.cu67 b{font-size:13.5px;white-space:nowrap}.cu67 small{font-size:11.5px;color:#b9a9dd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hunt .cu67 input{width:100%;min-width:0;height:40px;padding:0 9px;border:1.5px solid #6e5a98;border-radius:10px;background:#0c0719cc;color:#fff;font-size:16px;font-weight:700;text-align:right;outline:0}#hunt .cu67 input:focus{border-color:#ffd970}#hunt .cu67 button{height:40px;padding:0;border:0;border-radius:10px;background:#4a3a7a;color:#ffe9b0;font-size:13px;font-weight:700}
+.cl67{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 0}.cl67 span{display:inline-flex;align-items:center;gap:3px;padding:3px 7px;border-radius:8px;background:#0c071999;font-size:12px;font-weight:700;color:#ffe9b0}
+

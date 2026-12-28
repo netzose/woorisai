@@ -1,5 +1,5 @@
 // 노아 온라인 : 로그인, 캐릭터 저장, 실시간 방 연결. 서버는 같은 주소의 /api 와 /ws 이다
-const VER=58,Srv={me:null,c:+(()=>{try{return sessionStorage.getItem('noah.c')}catch(e){}})()||0,sid:'',rev:0,data:'',dirty:0,busy:0,at:0,stop:'',err:''}
+const VER=59,Srv={me:null,c:+(()=>{try{return sessionStorage.getItem('noah.c')}catch(e){}})()||0,sid:'',rev:0,data:'',dirty:0,busy:0,at:0,stop:'',err:''}
 // 캐릭터 자리 : 서버에 물을 때마다 지금 쓰는 자리(1~3)를 함께 알린다. 0 은 마지막에 고른 자리
 // 창마다 고른 자리를 기억해서, 두 창에서 다른 캐릭터를 켜도 새로 고칠 때 섞이지 않는다
 const slotSet=c=>{try{c?sessionStorage.setItem('noah.c',c):sessionStorage.removeItem('noah.c')}catch(e){}}
@@ -16,7 +16,7 @@ async function push(last){if(typeof hunt==='undefined'||typeof hunt.hotQ!=='func
  Srv.busy=0;bak()}
 setInterval(()=>{if(Date.now()-Srv.at>20000)push()},1000)
 // 핫타임과 새 버전 소식 : 저장할 때 함께 받고, 저장할 것이 없으면 1분마다 묻는다
-function news(r){if(!r)return;if(r.in||r.sent||r.back||r.ok)hunt.parcel(r);if(hunt.px().po.length)Srv.dirty=1;if(Array.isArray(r.hot)&&r.hot.length)hunt.gotHot(r.hot);if(r.v&&r.v!==VER&&!$('upd')){let b=document.createElement('button');b.id='upd';b.innerHTML=ntIc('up')+'<span>새 버전이 나왔어요</span><b>새로 고침</b>';b.onclick=async()=>{b.disabled=true;await push();location.reload()};document.body.append(b)}}
+function news(r){if(!r)return;if(r.in||r.sent||r.back||r.ok)hunt.parcel(r);if(r.gc!=null&&hunt.grantSee)hunt.grantSee(r.gc);if(hunt.px().po.length)Srv.dirty=1;if(Array.isArray(r.hot)&&r.hot.length)hunt.gotHot(r.hot);if(r.v&&r.v!==VER&&!$('upd')){let b=document.createElement('button');b.id='upd';b.innerHTML=ntIc('up')+'<span>새 버전이 나왔어요</span><b>새로 고침</b>';b.onclick=async()=>{b.disabled=true;await push();location.reload()};document.body.append(b)}}
 async function askHot(f){if(!Srv.me||!Srv.me.nick||Srv.stop||document.hidden&&!f||typeof hunt==='undefined')return;Srv.seen=Date.now();try{news(await call('hot?q='+hunt.hotQ()))}catch(e){}}
 setInterval(()=>{if(Date.now()-(Srv.seen||0)>60000)askHot()},3000)
 // 게임 오류 기록 : 오류 글과 난 자리만 보낸다. 아이디나 닉네임, 대화는 담지 않는다. 같은 오류는 한 번, 한 번 켤 때 다섯 개까지
@@ -94,4 +94,4 @@ self.NoahViews={
 self.NoahAfter=v=>{if(v==='hero'){heroMark();heroDraw()}}
 // ── 시작 : 로그인돼 있는지 먼저 묻고, 기록을 받은 뒤에 게임을 읽는다
 async function online(){let v='login';try{let r=await call('me');if(r.err)v='down';else if(r.in){Srv.me=r;Srv.c=r.c||1;slotSet(Srv.c);Srv.sid=r.sid;Srv.rev=r.rev;Srv.data=r.save||'';let b=null;try{b=JSON.parse(localStorage.getItem(bakK())||'null')}catch(e){}if(b&&b.dirty&&b.sid&&b.sid===r.prev&&typeof b.data==='string'&&b.data[0]==='{'){Srv.data=b.data;Srv.dirty=1}bak();v=r.nick?'':'hero'}}catch(e){v='down'}
- await new Promise((ok,no)=>{let e=document.createElement('script');e.src='game.js';e.onload=ok;e.onerror=no;document.body.append(e)});document.body.classList.add('ready');Talk.init();if(v){show(v);if(v==='login')Inst.auto();return}gotHero();if(!hunt.level())return show('hero');start0();Srv.seen=Date.now();news(Srv.me);if(view==='home')Inst.auto()}
+ await new Promise((ok,no)=>{let e=document.createElement('script');e.src='game.js';e.onload=ok;e.onerror=no;document.body.append(e)});document.body.classList.add('ready');Talk.init();if(v){show(v);if(v==='login')Inst.auto();return}gotHero();if(!hunt.level())return show('hero');start0();if(!Srv.x)Srv.x=JSON.parse(JSON.stringify(hunt.px()));Srv.seen=Date.now();news(Srv.me);if(view==='home')Inst.auto()}
