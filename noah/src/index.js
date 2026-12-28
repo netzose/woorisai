@@ -1,5 +1,6 @@
 // 노아 서버 : 회원가입과 로그인, 캐릭터 저장, 열 명까지 들어가는 실시간 방
 // 비밀번호 그 자체는 서버에 오지 않는다. 폰이 여러 번 갈아 만든 열쇠만 받고, 그것도 소금을 쳐서 다시 갈아 보관한다
+import { grantSave, grantRoute, grantReceive, grantBox } from './grant.js'
 import { DurableObject } from 'cloudflare:workers'
 
 const CAP = 10, DAY = 864e5, KEEP = 60 * DAY, COOKIE = '__Host-noah'
@@ -13,7 +14,7 @@ const same = (a, b) => { const x = enc.encode(a), y = enc.encode(b); return x.le
 const json = (o, status = 200, head = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...head } })
 const cookie = (v, age) => ({ 'set-cookie': COOKIE + '=' + v + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + age })
 const near = { locationHint: 'apac' }
-const VER = 46 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
+const VER = 47 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
 // 핫타임 : 이 닉네임만 모든 플레이어에게 보낼 수 있다. 닉네임은 겹칠 수 없고 서버가 확인한다
 const HOT_BY = ['전설', '악마']
 function cleanHot(g) {
@@ -46,6 +47,8 @@ const PUSH = /^https:\/\/([a-z0-9-]+\.)*(googleapis\.com|push\.services\.mozilla
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 // ───── 계정 하나마다 하나 : 비밀번호 확인, 접속 표, 캐릭터 기록
 export class Account extends DurableObject {
+  grantReceive(nick, gift) { return grantReceive(this.kv, nick, gift) }
+  grantBox(body) { return grantBox(this.kv, body) }
   constructor(ctx, env) { super(ctx, env); this.kv = ctx.storage.kv; this.bad = [] }
   async mark(key, salt) { return sha(salt + '|' + key) }
   async open() { const t = rnd(24), l = (this.kv.get('tokens') || []).filter(o => o.end > Date.now()).slice(-4); l.push({ h: await sha(t), end: Date.now() + KEEP }); this.kv.put('tokens', l); return t }
@@ -75,6 +78,7 @@ export class Account extends DurableObject {
     const me = await this.who(token); if (!me) return { err: 'login' }
     if (this.kv.get('sid') !== sid) return { err: 'moved' }
     const s = this.kv.get('save'); if (rev !== (s ? s.rev : 0) + 1) return { err: 'rev', rev: s ? s.rev : 0 }
+    data = grantSave(this.kv, data)
     this.kv.put('save', { rev, data, at: Date.now() }); return { ok: 1, rev, born: me.at, ...this.parcels(me, x) }
   }
   // 기록과 함께 온 꾸러미 : 기록을 적은 바로 그 순간에 보낼 칸(out)으로 옮기고, 받았다는 것은 받은 칸(in)에서 지운다
@@ -274,6 +278,10 @@ async function api(req, env, url) {
   if (p === '/api/bell') { const n = Number.isInteger(b.s) ? Math.max(0, Math.min(18000, b.s)) : 0; if (n && (typeof b.ep !== 'string' || !PUSH.test(b.ep))) return json({ err: 'bad' }, 400); const e = await a.bell(me.token, b.ep, n); return e ? json({ err: e }, 401) : json({ ok: 1 }) }
   if (p === '/api/logout') { await a.logout(me.token); return json({ ok: 1 }, 200, cookie('', 0)) }
   const who = await a.who(me.token); if (!who) return json({ err: 'login' }, 401, cookie('', 0))
+  if (p === '/api/grant') {
+    const r = await grantRoute(who, b, a, async n => (await hub(env).find([n]))[0], id => acct(env, id))
+    return json(r, r.err === 'forbidden' ? 403 : r.err ? 400 : 200)
+  }
   if (p === '/api/err') { if (erN(ip)) console.error('client', JSON.stringify({ v: +b.v || 0, z: line(b.z, 12), m: line(b.m, 200), s: line(b.s, 500), ua: line(req.headers.get('user-agent'), 160) })); return json({ ok: 1 }) }
   if (p === '/api/nick') { const n = typeof b.nick === 'string' ? b.nick.normalize('NFC').trim() : ''; if (!NICK.test(n)) return json({ err: 'bad' }, 400); const e = await hub(env).claim(n, me.id, who.nick); if (e) return json({ err: e }, 409); await a.setNick(n); return json({ ok: 1, nick: n }) }
   if (p === '/api/hot') {
