@@ -4168,6 +4168,7 @@ function pic47(i,f=lk().f,nh=0){let q=fixB(100+i,i===1)-100;if(q>40&&q<45)return
 function face47(f){let hd=hr47(f,1),u=fc47.get(hd);if(!u&&ok47()){let e=cvs(80,75,g=>{g.imageSmoothingEnabled=false;g.setTransform(5,0,0,5,8,14);for(let j of [0,5,9])g.drawImage(h47,j*32,hd*40,32,40,-9,-10,32,40)});fc47.set(hd,u=e.toDataURL())}return u||''}
 const wake47=()=>{if(!ok47()||!rd47(i47))return;if(busy()&&['look','gacha','gift','gifts','hero'].includes(boxK))keepBox();else if(on)deck();self.heroPics&&heroPics()};for(let i of [c47,h47,i47])i.addEventListener('load',wake47)
 
+api.charPic=(f,b,j)=>pic47(fixB(b,j===1)-100,f)
 api.zone=()=>P.z
 Object.assign(api,api9,api11,api13,api14);return api
 })()

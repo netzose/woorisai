@@ -14,7 +14,7 @@ const same = (a, b) => { const x = enc.encode(a), y = enc.encode(b); return x.le
 const json = (o, status = 200, head = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...head } })
 const cookie = (v, age) => ({ 'set-cookie': COOKIE + '=' + v + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + age })
 const near = { locationHint: 'apac' }
-const VER = 54 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
+const VER = 55 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
 // 핫타임 : 이 닉네임만 모든 플레이어에게 보낼 수 있다. 닉네임은 겹칠 수 없고 서버가 확인한다
 const HOT_BY = ['전설', '악마']
 function cleanHot(g) {
@@ -70,8 +70,23 @@ export class Account extends DurableObject {
     this.bad = this.bad.filter(b => b.ip !== ip); return ''
   }
   async login(key, ip) { const e = await this.check(key, ip); return e ? { err: e } : { token: await this.open() } }
-  async who(token) { const h = await sha(token), o = (this.kv.get('tokens') || []).find(o => o.end > Date.now() && same(o.h, h)); return o ? this.kv.get('me') || null : null }
+  // 둘째, 셋째 캐릭터는 본 계정에게 접속 표를 확인받는다
+  async who(token) { const m = this.kv.get('me'); if (m && m.main) { const o = await acct(this.env, m.main).who(token); return o ? this.kv.get('me') || null : null } return this.who1(token) }
+  async who1(token) { const h = await sha(token), o = (this.kv.get('tokens') || []).find(o => o.end > Date.now() && same(o.h, h)); return o ? this.kv.get('me') || null : null }
   async logout(token) { const h = await sha(token); this.kv.put('tokens', (this.kv.get('tokens') || []).filter(o => o.h !== h)) }
+  // ── 캐릭터 셋 : 본 계정이 어느 자리가 만들어졌는지(chars)와 마지막에 고른 자리(slot)를 적어 둔다
+  slots() { return [1, ...(this.kv.get('chars') || [])] }
+  async pick(token, c) { if (!await this.who1(token)) return 0; const l = this.slots(), n = c || this.kv.get('slot') || 1; return l.includes(n) ? n : 1 }
+  async choose(token, c) {
+    const me = await this.who1(token); if (!me) return { err: 'login' }; if (!me.nick) return { err: 'first' }
+    const l = this.kv.get('chars') || []; let made = 0
+    if (c !== 1 && !l.includes(c)) { await acct(this.env, me.id + '#' + c).born(me.id, c); const q = this.kv.get('chars') || []; if (!q.includes(c)) this.kv.put('chars', [...q, c].sort()); made = 1 }
+    this.kv.put('slot', c); return { ok: 1, c, made }
+  }
+  born(main, c) { if (!this.kv.get('me')) this.kv.put('me', { id: main + '#' + c, pid: rnd(5), nick: '', at: Date.now(), owner: false, main, c }) }
+  async cards(token) { const me = await this.who1(token); if (!me) return null; const l = this.slots(); return { c: this.kv.get('slot') || 1, l: await Promise.all(l.map(async n => ({ c: n, ...(n === 1 ? this.card() : await acct(this.env, me.id + '#' + n).card()) }))) } }
+  card() { const m = this.kv.get('me') || {}, r = { nick: m.nick || '' }; try { const d = JSON.parse(this.kv.get('save')?.data || '{}'), n = v => Number.isFinite(v) ? v : 0; r.lv = n(d.lv); r.job = d.job ? 1 : 0; r.gr = n(d.gr); r.tl = n(d.tl); r.f = n(d.look?.[0]); r.b = n(d.look?.[1]) } catch (e) {} return r }
+  async drop() { const m = this.kv.get('me'); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); return m ? m.nick : '' }
   // 마지막에 연 화면만 기록할 수 있다. 두 폰이 서로의 기록을 덮어쓰지 않는다
   async load(token) { const me = await this.who(token); if (!me) return null; const prev = this.kv.get('sid') || '', sid = rnd(8); this.kv.put('sid', sid); const s = this.kv.get('save'); return { me, sid, prev, rev: s ? s.rev : 0, save: s ? s.data : null, in: this.inbox() } }
   async save(token, sid, rev, data, x) {
@@ -131,7 +146,7 @@ export class Account extends DurableObject {
     const e = await this.check(old, ip); if (e) return { err: e }
     const salt = rnd(16), hash = await this.mark(key, salt); this.kv.put('pw', { salt, hash }); this.kv.put('tokens', []); return { token: await this.open() }
   }
-  async wipe(token, key, ip) { const me = await this.who(token); if (!me) return { err: 'login' }; if (me.owner) return { err: 'owner' }; const e = await this.check(key, ip); if (e) return { err: e }; await this.ctx.storage.deleteAll(); return { ok: 1, nick: me.nick } }
+  async wipe(token, key, ip) { const me = await this.who(token); if (!me) return { err: 'login' }; if (me.owner) return { err: 'owner' }; const e = await this.check(key, ip); if (e) return { err: e }; const names = [[me.nick, me.id]]; for (const n of this.kv.get('chars') || []) { const id = me.id + '#' + n; names.push([await acct(this.env, id).drop(), id]) } await this.ctx.storage.deleteAll(); return { ok: 1, names } }
 }
 
 // ───── 모두가 함께 보는 것 : 닉네임(겹치지 않게), 열린 방 목록, 서버 주인
@@ -229,6 +244,7 @@ export class Room extends DurableObject {
 }
 
 const acct = (env, id) => env.ACCOUNT.get(env.ACCOUNT.idFromName('u:' + id), near), hub = env => env.HUB.get(env.HUB.idFromName('hub'), near)
+const CHARS = 3, charNo = v => v === '0' ? 0 : v === '2' ? 2 : v === '3' ? 3 : 1, charId = (id, c) => c > 1 ? id + '#' + c : id
 function session(req) { const m = (req.headers.get('cookie') || '').match(/(?:^|;\s*)__Host-noah=([a-z0-9_]{4,16})\.([0-9a-f]{48})(?:;|$)/); return m ? { id: m[1], token: m[2] } : null }
 
 // 저장할 때마다 새 핫타임이 있는지 함께 알려 준다. 서버에 자주 묻지 않게 8초 동안은 기억한 것을 쓴다
@@ -243,14 +259,17 @@ const line = (t, n) => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f-
 
 async function api(req, env, url) {
   const p = url.pathname, me = session(req), ip = req.headers.get('cf-connecting-ip') || 'local'
+  // x-char : 화면이 지금 쓰는 캐릭터 자리(1~3). 0 은 마지막에 고른 자리, 없으면 첫째
+  let ch = charNo(req.headers.get('x-char')); const main = me && acct(env, me.id); let mine = me && acct(env, charId(me.id, ch))
   if (req.method === 'GET') {
-    if (p === '/api/me') { if (!me) return json({ in: 0 }); const r = await acct(env, me.id).load(me.token); return r ? json({ in: 1, id: r.me.id, pid: r.me.pid, nick: r.me.nick, owner: r.me.owner, sid: r.sid, prev: r.prev, rev: r.rev, save: r.save, in: r.in, v: VER, hot: hotFor(await hub(env).hots(0), 0, r.me.at) }) : json({ in: 0 }, 200, cookie('', 0)) }
-    if (p === '/api/hot') { const w = me && await acct(env, me.id).mail(me.token); return w ? json({ v: VER, in: w.in, hot: hotFor(await hub(env).hots(Math.max(0, +url.searchParams.get('q') || 0)), 0, w.me.at) }) : json({ err: 'login' }, 401) }
-    if (p === '/api/find') { const n = (url.searchParams.get('n') || '').normalize('NFC').trim(); if (!me || !await acct(env, me.id).who(me.token)) return json({ err: 'login' }, 401); return json({ ok: NICK.test(n) && (await hub(env).find([n]))[0] ? 1 : 0 }) }
+    if (p === '/api/me') { if (!me) return json({ in: 0 }); if (ch !== 1 || req.headers.get('x-char') === '0') { ch = await main.pick(me.token, ch); if (!ch) return json({ in: 0 }, 200, cookie('', 0)); mine = acct(env, charId(me.id, ch)) } const r = await mine.load(me.token); return r ? json({ in: 1, c: ch, id: me.id, pid: r.me.pid, nick: r.me.nick, owner: r.me.owner, sid: r.sid, prev: r.prev, rev: r.rev, save: r.save, in: r.in, v: VER, hot: hotFor(await hub(env).hots(0), 0, r.me.at) }) : json({ in: 0 }, 200, cookie('', 0)) }
+    if (p === '/api/hot') { const w = me && await mine.mail(me.token); return w ? json({ v: VER, in: w.in, hot: hotFor(await hub(env).hots(Math.max(0, +url.searchParams.get('q') || 0)), 0, w.me.at) }) : json({ err: 'login' }, 401) }
+    if (p === '/api/chars') { const r = me && await main.cards(me.token); return r ? json({ ...r, max: CHARS }) : json({ err: 'login' }, 401) }
+    if (p === '/api/find') { const n = (url.searchParams.get('n') || '').normalize('NFC').trim(); if (!me || !await main.who(me.token)) return json({ err: 'login' }, 401); return json({ ok: NICK.test(n) && (await hub(env).find([n]))[0] ? 1 : 0 }) }
     if (p === '/api/bell') return me ? json({ k: await hub(env).pushPub() }) : json({ err: 'login' }, 401)
     if (p === '/api/rooms') return me ? json({ l: await hub(env).rooms() }) : json({ err: 'login' }, 401)
     if (p === '/api/ice') {
-      if (!me) return json({ err: 'login' }, 401); const e = await acct(env, me.id).ice(me.token); if (e) return json({ err: e }, e === 'slow' ? 429 : 401)
+      if (!me) return json({ err: 'login' }, 401); const e = await mine.ice(me.token); if (e) return json({ err: e }, e === 'slow' ? 429 : 401)
       if (!env.TURN_ID || !env.TURN_KEY) return json(env.DEV === '1' ? { servers: [], relay: 0 } : { err: 'off' })
       if (!await hub(env).voice(0)) return json({ err: 'full' })
       const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + env.TURN_ID + '/credentials/generate-ice-servers', { method: 'POST', headers: { authorization: 'Bearer ' + env.TURN_KEY, 'content-type': 'application/json' }, body: '{"ttl":7200}' })
@@ -271,25 +290,27 @@ async function api(req, env, url) {
   }
   if (p === '/api/login') { if (!ID.test(b.id) || !KEY.test(b.key)) return json({ err: 'wrong' }, 401); const r = await acct(env, b.id).login(b.key, ip); return r.err ? json(r, r.err === 'slow' ? 429 : 401) : json({ ok: 1 }, 200, cookie(b.id + '.' + r.token, KEEP / 1e3)) }
   if (!me) return json({ err: 'login' }, 401)
-  const a = acct(env, me.id)
+  if (!ch) return json({ err: 'bad' }, 400)
+  const a = mine
   if (p === '/api/save') { if (typeof b.data !== 'string' || b.data.length > 3e5 || !Number.isInteger(b.rev) || typeof b.sid !== 'string' || !b.data.startsWith('{')) return json({ err: 'bad' }, 400)
     let x = null; if (b.po || b.ack || b.rej) { const po = (Array.isArray(b.po) ? b.po : []).slice(0, 12).map(cleanPo).filter(Boolean); if (po.length) { const l = await hub(env).find(po.map(v => v.to)); po.forEach((v, i) => { v.u = l[i] }) } x = { po, ack: ids(b.ack), rej: ids(b.rej) } }
     const r = await a.save(me.token, b.sid, b.rev, b.data, x); if (r.ok) { r.v = VER; const h = hotFor(await hotNow(env), Number.isInteger(b.hq) ? b.hq : 1e15, r.born); if (h.length) r.hot = h; delete r.born } return json(r, r.err === 'login' ? 401 : r.err ? 409 : 200) }
   if (p === '/api/bell') { const n = Number.isInteger(b.s) ? Math.max(0, Math.min(18000, b.s)) : 0; if (n && (typeof b.ep !== 'string' || !PUSH.test(b.ep))) return json({ err: 'bad' }, 400); const e = await a.bell(me.token, b.ep, n); return e ? json({ err: e }, 401) : json({ ok: 1 }) }
-  if (p === '/api/logout') { await a.logout(me.token); return json({ ok: 1 }, 200, cookie('', 0)) }
+  if (p === '/api/logout') { await main.logout(me.token); return json({ ok: 1 }, 200, cookie('', 0)) }
   const who = await a.who(me.token); if (!who) return json({ err: 'login' }, 401, cookie('', 0))
+  if (p === '/api/char') { if (![1, 2, 3].includes(b.c)) return json({ err: 'bad' }, 400); const r = await main.choose(me.token, b.c); return json(r, r.err ? 400 : 200) }
   if (p === '/api/grant') {
     const r = await grantRoute(who, b, a, async n => (await hub(env).find([n]))[0], id => acct(env, id))
     return json(r, r.err === 'forbidden' ? 403 : r.err ? 400 : 200)
   }
   if (p === '/api/err') { if (erN(ip)) console.error('client', JSON.stringify({ v: +b.v || 0, z: line(b.z, 12), m: line(b.m, 200), s: line(b.s, 500), ua: line(req.headers.get('user-agent'), 160) })); return json({ ok: 1 }) }
-  if (p === '/api/nick') { const n = typeof b.nick === 'string' ? b.nick.normalize('NFC').trim() : ''; if (!NICK.test(n)) return json({ err: 'bad' }, 400); const e = await hub(env).claim(n, me.id, who.nick); if (e) return json({ err: e }, 409); await a.setNick(n); return json({ ok: 1, nick: n }) }
+  if (p === '/api/nick') { const n = typeof b.nick === 'string' ? b.nick.normalize('NFC').trim() : ''; if (!NICK.test(n)) return json({ err: 'bad' }, 400); const e = await hub(env).claim(n, who.id, who.nick); if (e) return json({ err: e }, 409); await a.setNick(n); return json({ ok: 1, nick: n }) }
   if (p === '/api/hot') {
     if (!HOT_BY.includes(who.nick)) return json({ err: 'no' }, 403); const g = cleanHot(b.g); if (!g) return json({ err: 'bad' }, 400)
     const r = await hub(env).hotAdd(who.nick, JSON.stringify(g)); hotAt = 0; return r.err ? json(r, 429) : json({ ok: 1, q: r.q, n: await hub(env).people() })
   }
-  if (p === '/api/password') { if (!KEY.test(b.key) || !KEY.test(b.old)) return json({ err: 'bad' }, 400); const r = await a.setKey(me.token, b.old, b.key, ip); return r.err ? json(r, r.err === 'slow' ? 429 : 401) : json({ ok: 1 }, 200, cookie(me.id + '.' + r.token, KEEP / 1e3)) }
-  if (p === '/api/delete') { if (!KEY.test(b.key)) return json({ err: 'bad' }, 400); const r = await a.wipe(me.token, b.key, ip); if (r.err) return json(r, r.err === 'slow' ? 429 : 401); if (r.nick) await hub(env).free(r.nick, me.id); return json({ ok: 1 }, 200, cookie('', 0)) }
+  if (p === '/api/password') { if (!KEY.test(b.key) || !KEY.test(b.old)) return json({ err: 'bad' }, 400); const r = await main.setKey(me.token, b.old, b.key, ip); return r.err ? json(r, r.err === 'slow' ? 429 : 401) : json({ ok: 1 }, 200, cookie(me.id + '.' + r.token, KEEP / 1e3)) }
+  if (p === '/api/delete') { if (!KEY.test(b.key)) return json({ err: 'bad' }, 400); const r = await main.wipe(me.token, b.key, ip); if (r.err) return json(r, r.err === 'slow' ? 429 : 401); for (const [n, id] of r.names) if (n) await hub(env).free(n, id); return json({ ok: 1 }, 200, cookie('', 0)) }
   return json({ err: 'none' }, 404)
 }
 
@@ -301,7 +322,7 @@ export default {
       const m = url.pathname.match(/^\/ws\/([A-Z0-9]{5})$/)
       if (m && req.headers.get('upgrade') === 'websocket') {
         if (!CODE.test(m[1]) || req.headers.get('origin') !== url.origin) return new Response('no', { status: 403 })
-        const s = session(req), who = s && await acct(env, s.id).who(s.token); if (!who || !who.nick) return new Response('login', { status: 401 })
+        const s = session(req), who = s && await acct(env, charId(s.id, charNo(url.searchParams.get('c')) || 1)).who(s.token); if (!who || !who.nick) return new Response('login', { status: 401 })
         const h = new Headers({ upgrade: 'websocket', 'x-u': who.pid, 'x-n': encodeURIComponent(who.nick), 'x-c': m[1], 'x-o': url.searchParams.get('o') === '1' ? '1' : '0' })
         return env.ROOM.get(env.ROOM.idFromName('r:' + m[1]), near).fetch('https://room/', { headers: h })
       }

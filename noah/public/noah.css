@@ -1495,3 +1495,10 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 .lk44{align-items:center;gap:10px}.lk44 span{flex:1;font-size:13px;line-height:1.45;white-space:normal}.lk44 b{white-space:nowrap}.lk44 i{flex:none}
 .hMode button{white-space:nowrap}
 
+#lobby .chs{display:grid;gap:10px;margin:4px 0 14px}
+#lobby .ch{display:flex;align-items:center;gap:12px;width:100%;min-height:84px;padding:8px 14px 8px 8px;border:1.5px solid #6f62b8;border-radius:16px;background:#1b1746d9;color:#fff;text-align:left}
+#lobby .ch i{flex:none;display:grid;place-items:center;width:68px;height:68px;border-radius:12px;background:#ffffff14;font:700 30px/1 inherit;font-style:normal;color:#ffd98a;overflow:hidden}
+#lobby .ch i img{width:66px;height:auto;image-rendering:pixelated}
+#lobby .ch span{flex:1;min-width:0;display:grid;gap:3px}#lobby .ch strong{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lobby .ch small{font-size:13px;color:#cfc8f2}#lobby .ch small b{color:#ffd86a}
+#lobby .ch em{flex:none;font-style:normal;font-size:13px;font-weight:700;color:#ffd98a}#lobby .ch.on{border-color:#ffcf7a;background:#3a2c56e6}#lobby .ch.new{border-style:dashed}
+
