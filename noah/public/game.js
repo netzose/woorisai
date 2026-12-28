@@ -1719,7 +1719,7 @@ function player(o,name,mine){
  let see=!mine||P.inv<=0||ulT>0||Z.some(z=>z.id>34&&!z.dc&&z.o===o.o0)||P.hurt>.08||P.down||cap||P.dash||Math.floor(tm*14)%2
  sparkle(o,o.x,o.y,false);aura9(o,false);aura(o,false);r(o.x-6,o.y-1,12,3,'#2b183055');trail(o)
  if(see){let fly=(o.gr||0)>1&&!o.down?Math.round(Math.sin(tm*4.5)*1.2)-1:0,y=o.y+fly
-  if(is46(o)&&ok46()){let k=mine?'me':o.peer;if(k)o.d46=dir46(o,k);let u=face46(o)===2;if(u)weapon46(o,o.x,y);person(o.x,y,o);if(!u||o.at>0)weapon46(o,o.x,y)}else{
+  if(is46(o)&&ok46()){let k=mine?'me':o.peer;if(k)o.d46=dir46(o,k);let u=face46(o)===2,h=u&&o.at>0&&!o.down&&!o.cheer;if(u&&!h)weapon46(o,o.x,y);person(o.x,y,o);if(!u||h)weapon46(o,o.x,y);if(h)back46(o,o.x,y)}else{
   if(!o.up)wings(o,o.x,y);if(o.up)weapon(o.x,y,o);person(o.x,y,o);if(o.up)wings(o,o.x,y);if(!o.up)weapon(o.x,y,o)}}
  sparkle(o,o.x,o.y,true);aura9(o,true);aura(o,true)
  if(o.down){let k=Math.floor(tm*3)%2;for(let i=0;i<3;i++){let a=tm*3+i*2.1;sb('i_star',o.x+Math.cos(a)*11,o.y-10+Math.sin(a)*3+k)}if(o.rev>0){r(o.x-11,o.y-30,22,4,'#2b1830');r(o.x-10,o.y-29,20*Math.min(1,o.rev/1.6),2,'#ff9ac0')}}
@@ -3806,6 +3806,8 @@ function person46(x,y,o,c,q){let v=q-41,fa=v>>1,T=tm+(o.peer?o.peer.charCodeAt(0
 function weapon46(o,x,y){if(o.at>0||o.down||o.cheer)return weapon(x,y,o);let d=face46(o),[hx,hy]=HN46[d],b=o.mv&&Math.floor(o.step*7)%2?1:0
  weapon(x,y,o)
  if(d<2&&ok46()){let f=frame46(o,tm),v=o.b-141;cx.save();cx.translate(px(x),px(y));if(flip46(o,d))cx.scale(-1,1);cx.imageSmoothingEnabled=false;cx.drawImage(im46,f*48+24+hx-2,(v*4+d)*44+38+hy-1+b,3,3,hx-2,hy-1+b,3,3);cx.restore()}}
+// 위를 보고 공격할 때 : 다른 코스튬처럼 무기가 몸 뒤에 있다. 꼬리보다는 앞이라야 보이므로, 무기를 그린 다음 몸 자리만 다시 덮는다
+function back46(o,x,y){let X=px(x),Y=px(y);cx.save();cx.beginPath();cx.rect(X-7,Y-33,14,33);cx.clip();person(x,y,{...o,nt46:1});cx.restore()}
 const is46=o=>o.b>140&&o.b<145
 // 고르는 창에 쓰는 그림
 const pc46=new Map();function pic46(i){let u=pc46.get(i);if(!u&&ok46()){let e=cvs(138,150,g=>{let P0=pxk,K0=138/54;pxk=1;g.setTransform(K0,0,0,K0,0,0);let v=i-41,fa=v>>1;g.imageSmoothingEnabled=false;g.translate(27,53);g.drawImage(im46,64*3,704+fa*4*56,64,56,-32,-46,64,56);if(fa){g.imageSmoothingEnabled=true;g.drawImage(im46,512,1152,72,72,-9,-46.5,18,18);g.imageSmoothingEnabled=false}g.drawImage(im46,4*48,v*4*44,48,44,-24,-38,48,44);pxk=P0});pc46.set(i,u=e.toDataURL())}return '<span class="hCos co9">'+(u?'<img src="'+u+'" alt="">':'')+'</span>'}
