@@ -1492,3 +1492,6 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 .hMan .hCos.co9{position:absolute;left:50%;bottom:0;width:0;height:0;margin:0}
 .hMan .hCos.co9 img{width:66px;height:72px}
 
+.lk44{align-items:center;gap:10px}.lk44 span{flex:1;font-size:13px;line-height:1.45;white-space:normal}.lk44 b{white-space:nowrap}.lk44 i{flex:none}
+.hMode button{white-space:nowrap}
+
