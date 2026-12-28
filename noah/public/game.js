@@ -4116,6 +4116,8 @@ const hr47=(f,npc)=>npc&&f>=200&&f<212?f-192:fx47(f)-300
 // 기본 옷은 직업마다 한 벌, 머리에 따라 남녀 모양이 다르다
 const art47=(q,h)=>q<2&&[2,3,6,7].includes(h<8?h:[1,7,0,3,5,6,4,7,2,5,5,1][h-8])?50+q:CF47[q]?q:0
 // 등 뒤 날개 : 원래 있던 날개 그림을 알맞은 크기로. [날개 종류, 크기]
+// 뒤로 돌아도 몸 뒤에 두는 장식 : 해, 은하, 초승달 (날개는 등에 붙어 몸 앞에 보인다)
+const BK47=new Set([11,12,33])
 const EW47={27:[9,.36],28:[10,.36],29:[3,.52],37:[8,.54],38:[9,.54],39:[10,.54],40:[11,.54]}
 // 흩날리는 것 : 색 둘과 모양
 const FL47={6:['#ffd060','#ff7a30','e'],8:['#ffffff','#bfe8ff','s'],10:['#ffffff','#8cf0ff','t'],25:['#ffffff','#ffc0d8','p'],26:['#fff0a0','#c8f0a0','p'],32:['#ffd4e4','#ff9cc0','p'],34:['#ffffff','#d4ecff','s'],35:['#ffe04a','#ff7cac','c'],36:['#ff7cac','#ffd4e4','h'],45:['#ffffff','#ffe184','t'],46:['#ffffff','#ffc0dc','t'],47:['#e4ffc0','#5cf09a','e'],48:['#e4ffc0','#5cf09a','e']}
@@ -4136,10 +4138,10 @@ function person47(x,y,o,c){let q0=fixB(o.b,o.job)-100;if(q0>40&&q0<45){if(ok46()
   c.save();c.scale(.9,.32);A(0,18,-ox,-oy);c.restore();let i=isHD(q)&&main&&hd47(q);if(i){c.imageSmoothingEnabled=true;c.save();c.scale(.9,.32);c.drawImage(i,0,0,180,180,-30,-52,60,60);c.restore();c.imageSmoothingEnabled=false}
   c.translate(13,-6);c.rotate(-Math.PI/2);A(0,17);head(0,-27,4,0);c.imageSmoothingEnabled=sm;c.restore();return}
  let up=o.cheer?[0,-1,-3,-2][f-13]:0,dn=f<4?f%2:f>9&&f<13?1:0,Y=up-27+dn,sw=f<4?[0,-1,0,1][f]:0
- let back=()=>{if(!main)return;let p=Math.floor(T*8)%12;if(isHD(q)){let i=hd47(q);if(!i)return;c.save();c.translate(0,up);c.imageSmoothingEnabled=true;c.globalCompositeOperation='lighter';c.drawImage(i,p*90,540+d*90,90,90,-30,-52,60,60);c.globalCompositeOperation='source-over';c.drawImage(i,p*180,d*180,180,180,-30,-52,60,60);c.restore();c.imageSmoothingEnabled=false}
+ let back=()=>{if(c!==cx||o.nt46&&BK47.has(q))return;let p=Math.floor(T*8)%12;if(isHD(q)){let i=hd47(q);if(!i)return;c.save();c.translate(0,up);c.imageSmoothingEnabled=true;if(!o.nt46){c.globalCompositeOperation='lighter';c.drawImage(i,p*90,540+d*90,90,90,-30,-52,60,60)}c.globalCompositeOperation='source-over';c.drawImage(i,p*180,d*180,180,180,-30,-52,60,60);c.restore();c.imageSmoothingEnabled=false}
   else if(EW47[q]){c.restore();wing47(o,x,y+up,q,d);c.save();c.translate(x,y);if(fl)c.scale(-1,1);c.imageSmoothingEnabled=false}
   else if(o.wg47){c.restore();o.wg47(d);c.save();c.translate(x,y);if(fl)c.scale(-1,1);c.imageSmoothingEnabled=false}}
- if(d===2){A(4,f);back();head(2,Y,0,sw);A(5,f)}else{back();A(d*2,f,-ox,-oy+up);head(d,Y,o.cheer?3:0,sw);A(d*2+1,f,-ox,-oy+up)}
+ if(d===2){let bh=BK47.has(q);if(bh)back();A(4,f);if(!bh)back();head(2,Y,0,sw);A(5,f)}else{back();A(d*2,f,-ox,-oy+up);head(d,Y,o.cheer?3:0,sw);A(d*2+1,f,-ox,-oy+up)}
  c.imageSmoothingEnabled=sm;c.restore();if(main&&!o.nh)fall47(x,y+up,q,T)}
 // 몸, 무기, 날개를 순서대로. 모든 코스튬이 이 길로 그려진다
 function body47(o,x,y,mine){let k=mine?'me':o.peer;if(k)o.d46=dir46(o,k);let d=face46(o),u=d===2,h=u&&o.at>0&&!o.down&&!o.cheer,q=fixB(o.b,o.job)-100
