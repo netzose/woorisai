@@ -290,7 +290,6 @@ async function api(req, env, url) {
   }
   if (p === '/api/login') { if (!ID.test(b.id) || !KEY.test(b.key)) return json({ err: 'wrong' }, 401); const r = await acct(env, b.id).login(b.key, ip); return r.err ? json(r, r.err === 'slow' ? 429 : 401) : json({ ok: 1 }, 200, cookie(b.id + '.' + r.token, KEEP / 1e3)) }
   if (!me) return json({ err: 'login' }, 401)
-  if (!ch) return json({ err: 'bad' }, 400)
   const a = mine
   if (p === '/api/save') { if (typeof b.data !== 'string' || b.data.length > 3e5 || !Number.isInteger(b.rev) || typeof b.sid !== 'string' || !b.data.startsWith('{')) return json({ err: 'bad' }, 400)
     let x = null; if (b.po || b.ack || b.rej) { const po = (Array.isArray(b.po) ? b.po : []).slice(0, 12).map(cleanPo).filter(Boolean); if (po.length) { const l = await hub(env).find(po.map(v => v.to)); po.forEach((v, i) => { v.u = l[i] }) } x = { po, ack: ids(b.ack), rej: ids(b.rej) } }
