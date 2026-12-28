@@ -21,7 +21,7 @@ function normalize(b){
   if(kind==='weapon'&&int(j,0,1)&&int(w,1,j?54:52))return {kind,j,w,stats}
   return null
  }
- if(kind==='cos'&&Number.isInteger(b.cos)&&b.cos>=0&&b.cos<45&&b.cos!==42&&b.cos!==44)return {kind,cos:b.cos}
+ if(kind==='cos'&&Number.isInteger(b.cos)&&b.cos>=0&&b.cos<49&&!(b.cos>1&&b.cos<5)&&!(b.cos>41&&b.cos%2===0))return {kind,cos:b.cos}
  if(kind==='money'&&typeof b.key==='string'&&(b.key==='all'||Object.hasOwn(grantMoney,b.key)))return {kind,key:b.key}
  return null
 }

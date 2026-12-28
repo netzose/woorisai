@@ -1489,3 +1489,6 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 #bg45 strong{display:block;font-size:17px}#bg45 i{display:block;height:9px;margin:13px 0 9px;border-radius:5px;background:#ffffff2e;overflow:hidden}#bg45 b{display:block;height:100%;width:0;background:#fff}#bg45 span{font-size:14px;color:#dfe2ea}
 #hunt .tk45 .hbn{min-height:50px;padding:8px 4px;font-size:16px}
 
+.hMan .hCos.co9{position:absolute;left:50%;bottom:0;width:0;height:0;margin:0}
+.hMan .hCos.co9 img{width:66px;height:72px}
+
