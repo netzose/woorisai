@@ -3786,10 +3786,12 @@ function dir46(o,k){o=o.o0?{...o,x:o.o0.x,y:o.o0.y}:o;let q=D46.get(k);if(!q)D46
  return q.d}
 const face46=o=>o.d46!=null?o.d46:o.up?2:o.mv||o.at>.1?1:0
 function frame46(o,T){if(o.down)return 17+Math.floor(T*3)%4;if(o.cheer)return 13+Math.floor(T*3.7)%4;if(o.at>0)return 8+Math.min(4,Math.floor((1-Math.min(1,o.at/.24))*5));return o.mv?Math.floor(o.step*7)%4:4+Math.floor(T*4)%4}
-// 손의 자리(칸). 앞은 화면 왼손, 옆은 앞으로 내민 손, 뒤는 화면 오른손
+// 무기를 드는 손은 다른 코스튬과 같다 : 오른쪽을 보면 화면 오른손, 왼쪽을 보면 화면 왼손
+// 그림은 앞이 화면 왼손, 옆과 뒤가 화면 오른손을 쓰므로 거기에 맞춰 뒤집는다
+const flip46=(o,d)=>o.down||o.cheer?false:d?!!o.l:!o.l
 const HN46=[[-5,-9],[4,-10],[5,-9]]
 function person46(x,y,o,c,q){let v=q-41,fa=v>>1,T=tm+(o.peer?o.peer.charCodeAt(0)%9:0),d=o.down||o.cheer?0:face46(o),f=frame46(o,T),main=c===cx&&!o.nt46,e=o.down?3:d
- x=px(x);y=px(y);c.save();c.translate(x,y);if(d===1&&o.l)c.scale(-1,1);let sm=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false
+ x=px(x);y=px(y);c.save();c.translate(x,y);if(flip46(o,d))c.scale(-1,1);let sm=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false
  let B=r=>c.drawImage(im46,f*48,(v*4+r)*44,48,44,-24,-38,48,44),hd=(sx,sy,w,h,X,Y)=>{c.imageSmoothingEnabled=true;c.drawImage(im46,sx,sy,w,h,X,Y,w/4,h/4);c.imageSmoothingEnabled=false}
  let tails=()=>{
   if(main&&!lowQ){c.globalCompositeOperation='lighter';if(!o.down){c.globalAlpha=.5;hd(712+fa*120,1152,120,48,-15,-6)}c.globalAlpha=1;c.globalCompositeOperation='source-over'}
@@ -3797,13 +3799,13 @@ function person46(x,y,o,c,q){let v=q-41,fa=v>>1,T=tm+(o.peer?o.peer.charCodeAt(0
   if(d===2)hd(584+fa*64,1152,64,64,-8,-15)
   if(fa&&!o.down){let b=Math.sin(T*3)*.5;c.save();if(d===1)c.scale(.78,1);hd(512,1152,72,72,-9,-46.5+b);c.restore()
    let i=Math.floor(T*9)%8;for(let s of [0,1]){let X=(s?26:-26)*(d===1?.86:1)+Math.cos(T*2.6+s*2),Y=-31+Math.sin(T*2.6+s*2)*1.6;hd(((i+s*3)%8)*64,1152,64,64,X-8,Y-10)}}}
- if(main&&!lowQ&&!o.nh){c.restore();lit(()=>{glow(x,y-19,25,fa?'#e02a5c':'#7ab8ff',.2);if(fa&&!o.down)for(let s of [-1,1])glow(x+s*26*(d===1?.86:1),y-31,6,'#a040ff',.42);for(let i=0;i<3;i++){let a=i*2.1+Math.floor(T*.7+i*.33)*1.7,w=Math.sin(Math.PI*((T*.7+i*.33)%1));if(w>.15)flare(x+Math.cos(a)*22,y-20+Math.sin(a)*18,2.6*w,fa?'#ff9ac0':'#dff4ff',.75*w)}});c.save();c.translate(x,y);if(d===1&&o.l)c.scale(-1,1);c.imageSmoothingEnabled=false}
+ if(main&&!lowQ&&!o.nh){c.restore();lit(()=>{glow(x,y-19,25,fa?'#e02a5c':'#7ab8ff',.2);if(fa&&!o.down)for(let s of [-1,1])glow(x+s*26*(d===1?.86:1),y-31,6,'#a040ff',.42);for(let i=0;i<3;i++){let a=i*2.1+Math.floor(T*.7+i*.33)*1.7,w=Math.sin(Math.PI*((T*.7+i*.33)%1));if(w>.15)flare(x+Math.cos(a)*22,y-20+Math.sin(a)*18,2.6*w,fa?'#ff9ac0':'#dff4ff',.75*w)}});c.save();c.translate(x,y);if(flip46(o,d))c.scale(-1,1);c.imageSmoothingEnabled=false}
  if(d===2&&!o.down){B(2);tails();B(3)}else{tails();B(d)}
  c.imageSmoothingEnabled=sm;c.restore()}
-// 무기 : 서 있거나 걸을 때는 새 몸의 손에 쥐여 주고, 손가락을 그 위에 다시 그린다. 휘두를 때는 원래 방식 그대로
-function weapon46(o,x,y){if(o.at>0||o.down||o.cheer)return weapon(x,y,o);let d=face46(o),s=d===1?o.l?-1:1:d?1:-1,l=o.l,[hx,hy]=HN46[d],m=d===1?hx*s:hx,b=o.mv&&Math.floor(o.step*7)%2?1:0
- o.l=s<0?1:0;try{weapon(x+m-s*8,y+hy+8,o)}finally{o.l=l}
- if(d<2&&ok46()){let f=frame46(o,tm),v=o.b-141,X=d===1?Math.round(hx):Math.round(hx);cx.save();cx.translate(px(x),px(y));if(d===1&&o.l)cx.scale(-1,1);cx.imageSmoothingEnabled=false;cx.drawImage(im46,f*48+24+X-2,(v*4+d)*44+38+hy-1+b,3,3,X-2,hy-1+b,3,3);cx.restore()}}
+// 무기 : 서 있거나 걸을 때는 다른 코스튬과 같은 자리에 들고, 손만 그 위에 다시 그린다. 휘두를 때는 원래 방식 그대로
+function weapon46(o,x,y){if(o.at>0||o.down||o.cheer)return weapon(x,y,o);let d=face46(o),[hx,hy]=HN46[d],b=o.mv&&Math.floor(o.step*7)%2?1:0
+ weapon(x,y,o)
+ if(d<2&&ok46()){let f=frame46(o,tm),v=o.b-141;cx.save();cx.translate(px(x),px(y));if(flip46(o,d))cx.scale(-1,1);cx.imageSmoothingEnabled=false;cx.drawImage(im46,f*48+24+hx-2,(v*4+d)*44+38+hy-1+b,3,3,hx-2,hy-1+b,3,3);cx.restore()}}
 const is46=o=>o.b>140&&o.b<145
 // 고르는 창에 쓰는 그림
 const pc46=new Map();function pic46(i){let u=pc46.get(i);if(!u&&ok46()){let e=cvs(138,150,g=>{let P0=pxk,K0=138/54;pxk=1;g.setTransform(K0,0,0,K0,0,0);let v=i-41,fa=v>>1;g.imageSmoothingEnabled=false;g.translate(27,53);g.drawImage(im46,64*3,704+fa*4*56,64,56,-32,-46,64,56);if(fa){g.imageSmoothingEnabled=true;g.drawImage(im46,512,1152,72,72,-9,-46.5,18,18);g.imageSmoothingEnabled=false}g.drawImage(im46,4*48,v*4*44,48,44,-24,-38,48,44);pxk=P0});pc46.set(i,u=e.toDataURL())}return '<span class="hCos co9">'+(u?'<img src="'+u+'" alt="">':'')+'</span>'}
