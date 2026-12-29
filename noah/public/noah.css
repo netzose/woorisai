@@ -1589,3 +1589,6 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 #hunt #hBox .rlF .on span,#hBox.rpg .rlF .on span{color:#ffe9a8}
 #hBox .rlF .dz span{font-weight:700}
 
+/* VER 69 : 신화 사냥터 */
+.hFl.f24{background:linear-gradient(120deg,#c8743c,#7a3a4a)}.hFl.f25{background:linear-gradient(120deg,#2f86c4,#1c3f8a)}.hFl.f26{background:linear-gradient(120deg,#a89ae0,#6a5ab0)}
+
