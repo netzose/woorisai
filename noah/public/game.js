@@ -596,7 +596,7 @@ function buzz(v,must){let t=performance.now();if(!S.vib||!navigator.vibrate||t-v
 // 튀는 불꽃, 칼자국, 퍼지는 고리
 function burst(x,y,a,p,mg,fx=-1){if(fx>=0)return hitFx(fx,x,y,a,p);let C=mg?['#fff','#ffb5f0','#8fdcff']:['#fff','#ffe46a','#ff9a4a'];for(let i=0;i<3+p*3;i++){let e=a+(Math.random()-.5)*1.9,v=(90+Math.random()*130)*(.7+p*.25);F.push({k:'sk',x:x+Math.cos(e)*8,y:y+Math.sin(e)*7,vx:Math.cos(e)*v,vy:Math.sin(e)*v*.8,g:0,t:.1+Math.random()*.12,c:C[i%3]})}
  if(mg||p>1)F.push({k:'rg',x,y,vx:0,vy:0,t:.15,T:.2,R:mg?12+p*5:10+p*6,c:C[1]});if(!mg){let e=a+1.2+Math.random()*.7;F.push({k:'cut',x,y,vx:0,vy:0,t:.13,T:.16,a:e,R:11+p*5,c:C[1]});if(p>1)F.push({k:'cut',x,y,w:.03,vx:0,vy:0,t:.15,T:.15,a:e-1.5,R:12+p*5,c:C[2]})}}
-function hit(m,d,ang,kb=70,fz=0,soft=0){ // 내 공격이 몬스터에 닿음. soft 는 동료의 공격
+function hit(m,d,ang,kb=70,fz=0,soft=0){if(!(d>=0&&d<Infinity))d=dmgW(); // 내 공격이 몬스터에 닿음. soft 는 동료의 공격
  if(m.pv){if(!PV||PV.ph!=='go')return;d=pvD(d)}
  let my=soft!==1;if(my&&!noOpt)fz=wpHit(m,d,ang,fz,soft);let c=Math.random()<noahCrit(my),pw=c||kb>=120||d>dmgW()*1.8?2:1;m.la=ang;m.sq=.18;if(!soft){m.me=1;impact(pw,ang);buzz(pw>1?22:12)}burst(m.x,m.y-(m.boss?18:8)-m.h,ang,soft?.4:pw,my?S.job:CJ,soft?-1:S.fx[1]);if(!S.job&&!soft&&hyp(m.x-P.x,m.y-P.y)<48)P.lg=.14;d=Math.max(1,Math.round(d*(.9+Math.random()*.2)*(c?1.7+(my?optv(3):0):1)*(my&&m.boss?1+optv(6):1)*(P.buff?1.2:1)*(fv>0?1.5:1)))
  brHit(m,d,c,my);if(my)cbHit(d);if(my&&!noOpt)onHit(m,d)
@@ -609,7 +609,7 @@ let noOpt=0,CJ=0,suck=0,suckT=0
 function onHit(m,d){set6(m);let v=optv(0);if(v)suck+=d*v;v=optv(7);if(v&&Math.random()<v){let b=null,e=78;for(let q of M)if(q!==m&&!q.dead&&!(q.in>0)){let k=hyp(q.x-m.x,q.y-m.y);if(k<e){e=k;b=q}}if(b){noOpt=1;F.push({k:'bolt',x:0,y:0,vx:0,vy:0,a:{x:m.x,y:m.y-8},b:{x:b.x,y:b.y-8},t:.26,T:.26,lv:1});hit(b,dmgW()*.7,Math.atan2(b.y-m.y,b.x-m.x),30,0,2);b.me=1;noOpt=0;sfx('zap')}}}
 // 흡수한 체력은 모아서 조금씩 채운다 : 1초에 최대 체력의 6퍼센트까지
 function suckStep(dt){if(!suck)return;suckT+=dt;if(suckT<.5)return;suckT=0;let n=Math.min(Math.round(hpMax()*.03),Math.round(suck));suck=0;if(n>0&&!P.down&&P.hp<hpMax()){P.hp=Math.min(hpMax(),P.hp+n);pop(P.x,P.y-30,'+'+n,'#ff9ab0');for(let i=0;i<4;i++)gp('drop',P.x+rnd1(24)-12,P.y-rnd1(18),0,-20,.5,'#ff5f7d')}}
-function damage(m,d,kx,ky){if(m.dead)return;if(m.tu)return tuHit(m,d,kx,ky);if(m.pv)return pvOut(m,d,kx,ky);if(m.tf>0){if(Math.random()<.25)F.push({k:'rg',x:m.x,y:m.y-34,vx:0,vy:0,t:.22,T:.25,R:52,c:pgC(m)[1]});return}if(m.boss&&P.z===RAID&&shielded()){F.push({k:'rg',x:m.x,y:m.y-30,vx:0,vy:0,t:.2,T:.25,R:44,c:'#ff9ad0'});return}if(m.k==='Rcry')kx=ky=0;m.hp-=d;m.kx+=kx;m.ky+=ky;if(m.hp<=0&&m.boss&&isX(P.z)&&pgOf(m)<pgMax(P.z)){m.hp=1;pageBase(m);pageGo(m);return}if(m.hp<=0){m.dead=1;killQ.push([m.id,MK.indexOf(m.k),Math.round(m.x),Math.round(m.y)]);slain(m);if(m.boss&&!isF(P.z))capture(m.x,m.y);else if(P.z>=5000)count5(m);else if(!bossUp){kills=Math.min(need(P.z),kills+1);if(P.z<100)S.prog[P.z]=kills;if(kills>=need(P.z))spawnT=1.4}}}
+function damage(m,d,kx,ky){if(m.dead)return;if(!(d>=0&&d<Infinity))d=1;if(!Number.isFinite(m.hp))m.hp=Number.isFinite(m.mh)?m.mh:1;if(m.tu)return tuHit(m,d,kx,ky);if(m.pv)return pvOut(m,d,kx,ky);if(m.tf>0){if(Math.random()<.25)F.push({k:'rg',x:m.x,y:m.y-34,vx:0,vy:0,t:.22,T:.25,R:52,c:pgC(m)[1]});return}if(m.boss&&P.z===RAID&&shielded()){F.push({k:'rg',x:m.x,y:m.y-30,vx:0,vy:0,t:.2,T:.25,R:44,c:'#ff9ad0'});return}if(m.k==='Rcry')kx=ky=0;m.hp-=d;m.kx+=kx;m.ky+=ky;if(m.hp<=0&&m.boss&&isX(P.z)&&pgOf(m)<pgMax(P.z)){m.hp=1;pageBase(m);pageGo(m);return}if(m.hp<=0){m.dead=1;killQ.push([m.id,MK.indexOf(m.k),Math.round(m.x),Math.round(m.y)]);slain(m);if(m.boss&&!isF(P.z))capture(m.x,m.y);else if(P.z>=5000)count5(m);else if(!bossUp){kills=Math.min(need(P.z),kills+1);if(P.z<100)S.prog[P.z]=kills;if(kills>=need(P.z))spawnT=1.4}}}
 function capture(x,y,from,hid){ // 대장을 잡으면 땅이 바뀐다
  if(cap)return
  if(isG(P.z))return mtWin(x,y,from)
@@ -4570,7 +4570,7 @@ function face47(f){let hd=hr47(f,1),u=fc47.get(hd);if(!u&&ok47()){let e=cvs(80,7
 const wake47=()=>{if(!ok47()||!rd47(i47))return;if(busy()&&['look','gacha','gift','gifts','hero'].includes(boxK))keepBox();else if(on)deck();self.heroPics&&heroPics()};for(let i of [c47,h47,i47])i.addEventListener('load',wake47)
 
 api.charPic=(f,b,j)=>pic47(fixB(b,j===1)-100,f)
-for(let w of WR60)SKP.push(w[5]);
+WR60.forEach((w,i)=>{SKP[39+i]=w[5]});
 // ───── VER 56 : 전사 전용 스킬 20종과 분노. 그림은 wr60.webp, 만드는 법은 art/war60/make.py
 const SK60={"gs": [0, 0, 188, 465, 94.0, 461.0, 3]}
 let im60=null,cu60={},ok60=0
