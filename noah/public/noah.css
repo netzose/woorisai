@@ -1615,3 +1615,14 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 #hBox .hSeg.rl4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border-radius:18px}
 #hBox.rpg .rl21 .rlH small{color:#fff;opacity:1}
 
+.wsH{margin:0 0 10px!important}
+.wsB{margin:0 0 12px;padding:12px;border-radius:16px;background:linear-gradient(180deg,#3a2866ee,#1d1238ee);box-shadow:inset 0 0 0 1.5px #ffd98a66}
+.wsT{display:flex;align-items:center;gap:12px;text-align:left}.wsT strong{display:block;font-size:16px;color:#fff}
+#hBox .wsT small{display:block;margin-top:3px;font-size:13px;line-height:1.4;color:#e6dcfa}
+.wsN{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:10px;margin:12px 0 0;text-align:center}
+.wsN b{font-size:24px;color:#ffe08a;font-variant-numeric:tabular-nums}#hBox .wsN small{display:inline;font-size:14px;color:#d8cbee}
+#hunt .wsN button{min-height:46px;border-radius:14px;border:0;background:#5b45a8;color:#fff;font-size:24px;font-weight:800;line-height:1;touch-action:manipulation}
+#hunt .wsN button:disabled{opacity:.35}
+#hBox .wsQ small{display:block;margin:2px 0 0;font-size:13px;color:#d8cbee}
+#hunt .rpg .wsB .hTwo.tr .hbn,#hunt .rpg .wsQ .hTwo.tr .hbn{min-height:44px;font-size:14px}
+
