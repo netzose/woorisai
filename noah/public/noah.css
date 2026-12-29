@@ -1592,3 +1592,26 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 /* VER 69 : 신화 사냥터 */
 .hFl.f24{background:linear-gradient(120deg,#c8743c,#7a3a4a)}.hFl.f25{background:linear-gradient(120deg,#2f86c4,#1c3f8a)}.hFl.f26{background:linear-gradient(120deg,#a89ae0,#6a5ab0)}
 
+#hLd{position:absolute;inset:0;z-index:60;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#08060f;color:#fff;touch-action:none;transition:opacity .38s}
+#hLd.go{opacity:0;pointer-events:none}
+#hLd .bg{position:absolute;inset:-6%;background-size:cover;background-position:50% 40%;opacity:.42}
+#hLd:before{content:'';position:absolute;inset:0;z-index:1;background:radial-gradient(75% 48% at 50% 40%,#08060f00,#08060fd9 72%,#08060f)}
+#hLd .bs{position:relative;z-index:2;width:min(64vw,40vh,340px);aspect-ratio:1;display:grid;place-items:end center}
+#hLd .bs:before{content:'';position:absolute;left:-12%;right:-12%;bottom:-7%;height:24%;border-radius:50%;background:radial-gradient(closest-side,var(--c),#0000);opacity:.5}
+#hLd canvas{position:relative;width:100%;height:100%;opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s}
+#hLd canvas.in{opacity:1;transform:none}
+#hLd .tx{position:relative;z-index:2;width:min(82%,340px);display:grid;gap:7px;justify-items:center;text-align:center}
+#hLd strong{font-size:25px;line-height:1.2;text-shadow:0 2px 0 #0009}
+#hLd span{font-size:14px;color:#ffffffd0}#hLd em{font-style:normal;color:var(--l);font-weight:700;margin-left:4px}
+#hLd .br{width:100%;height:9px;margin-top:9px;border-radius:5px;background:#ffffff24;overflow:hidden}
+#hLd .br b{display:block;height:100%;background:linear-gradient(90deg,var(--c),var(--l));transform:scaleX(0);transform-origin:0 50%}
+#hLd .st{font-size:13px;color:#ffffffe0}#hLd u{text-decoration:none;font-variant-numeric:tabular-nums}
+#hLd .tp{font-size:13px;line-height:1.5;color:#ffffffb8;margin-top:8px;word-break:keep-all}
+@media (orientation:landscape) and (max-height:560px){#hLd{flex-direction:row;gap:28px}#hLd .bs{width:min(56vh,34vw)}#hLd .tx{width:min(44%,340px)}}
+@media (prefers-reduced-motion:reduce){#hLd,#hLd canvas{transition:none}}
+.ld78 [id*=oast]{opacity:0!important}
+
+.rl21.s5{--a:#f0a828;--b:#1f9a86}.rl21.s6{--a:#38a8ea;--b:#4a34b8}.rl21.s7{--a:#e03a38;--b:#4a2038}
+#hBox .hSeg.rl4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border-radius:18px}
+#hBox.rpg .rl21 .rlH small{color:#fff;opacity:1}
+
