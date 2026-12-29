@@ -1,5 +1,5 @@
 // 노아 온라인 : 로그인, 캐릭터 저장, 실시간 방 연결. 서버는 같은 주소의 /api 와 /ws 이다
-const VER=63,Srv={me:null,c:+(()=>{try{return sessionStorage.getItem('noah.c')}catch(e){}})()||0,sid:'',rev:0,data:'',dirty:0,busy:0,at:0,stop:'',err:''}
+const VER=64,Srv={me:null,c:+(()=>{try{return sessionStorage.getItem('noah.c')}catch(e){}})()||0,sid:'',rev:0,data:'',dirty:0,busy:0,at:0,stop:'',err:''}
 // 캐릭터 자리 : 서버에 물을 때마다 지금 쓰는 자리(1~3)를 함께 알린다. 0 은 마지막에 고른 자리
 // 창마다 고른 자리를 기억해서, 두 창에서 다른 캐릭터를 켜도 새로 고칠 때 섞이지 않는다
 const slotSet=c=>{try{c?sessionStorage.setItem('noah.c',c):sessionStorage.removeItem('noah.c')}catch(e){}}
