@@ -1567,3 +1567,19 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 .dx69{display:flex;align-items:center;gap:16px;padding:14px;border-radius:18px;background:radial-gradient(circle at 22% 46%,#8f7bff,#4a3ab4 52%,#33268a);box-shadow:inset 0 0 0 1.5px #ffffff3d}.dx69 .pc{flex:none;width:156px;height:104px;display:grid;place-items:center;border-radius:14px;background:radial-gradient(closest-side,#ffffff4d,#ffffff00)}.dx69:not(.ok) .hi{filter:brightness(0) opacity(.78) drop-shadow(0 0 5px #d9ccff)}.dx69>div:last-child{display:grid;gap:3px;justify-items:start;min-width:0}.dx69 em,.wh69 em{font-style:normal;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:#ffffff2e;color:#fff}.dx69 strong{font-size:21px;line-height:1.2}#hBox .dx69 small{font-size:12.5px;color:#e4dbff}
 .wh69{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;margin-bottom:8px;padding:10px 10px 10px 8px;border-radius:16px;background:#ffffff17;box-shadow:inset 0 0 0 1px #ffffff24}.wh69>i{font-style:normal;display:grid;place-items:center}.wh69>div{display:grid;gap:2px;justify-items:start;min-width:0}.wh69 strong{font-size:15px}#hBox .wh69 small{font-size:12px;line-height:1.4}.wh69 em{padding:1px 7px;font-size:10.5px}.wh69.no>i,.wh69.no>div{opacity:.62}#hunt .wh69 .hbn{width:auto;min-width:80px;min-height:42px;padding:0 12px;margin:0;font-size:13px}.wh69>:last-child:not(.hbn){max-width:104px;text-align:center;white-space:normal;font-size:11.5px;line-height:1.35}
 
+/* VER 65 : 스킬 여덟 칸. 공격 단추를 가운데 두고 안쪽에 대시와 세 칸, 바깥쪽에 다섯 칸 */
+#hunt #hBtns #hD{right:105px;bottom:32px;width:52px;height:52px}
+#hunt #hBtns #hB{right:106px;bottom:88px;width:52px;height:52px}#hunt #hBtns #hJ{right:70px;bottom:131px;width:52px;height:52px}#hunt #hBtns #hL{right:14px;bottom:138px;width:52px;height:52px}
+#hK4,#hK5,#hK6,#hK7,#hK8{width:49px;height:49px}#hK4{right:162px;bottom:22px}#hK5{right:167px;bottom:78px}#hK6{right:150px;bottom:133px}#hK7{right:108px;bottom:175px}#hK8{right:53px;bottom:191px}
+#hK6 i,#hK7 i,#hK8 i{width:28px;height:28px;color:#e6d8ff}#hK6:before,#hK7:before,#hK8:before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#0b0820c4 calc(var(--c,0)*360deg),transparent 0)}#hK6 b,#hK7 b,#hK8 b{grid-area:1/1;position:relative;font-size:20px;font-weight:800;text-shadow:0 2px 4px #000}
+#hunt #hBtns .emp{opacity:.62}
+#hunt #hBtns #hC{right:8px;bottom:198px;width:42px;height:42px}#hunt #hBtns #hAuto{right:8px;bottom:248px}#hunt #hBtns #hEmo{right:163px;bottom:189px;width:40px;height:40px}
+#hView.t_skill #hK4,#hView.t_skill #hK5,#hView.t_skill #hK6,#hView.t_skill #hK7,#hView.t_skill #hK8{animation:tp63 1s infinite}
+#hunt .s59,#hunt .t59,.sk30{grid-template-columns:repeat(4,minmax(0,1fr))}
+.hIco.s72{background:linear-gradient(145deg,#8a5ae0,#3b1f78);overflow:hidden}.hJob.j2{grid-column:1/-1}
+#hJobs .jx{flex:0 0 auto;min-height:44px;margin-top:8px;padding:0 20px;border:0;border-radius:14px;background:#ffffff1f;color:#fff;font:700 15px/1 inherit;font-family:inherit}
+#hJobs .jg:disabled{opacity:.55}
+/* 직업 스킬 그림은 단추 모양대로 둥글게 채운다 */
+#hunt #hBtns .hi.ri{border-radius:50%;transform:scale(1.24);box-shadow:inset 0 0 0 1px #ffffff40}
+@media (orientation:landscape) and (max-height:460px){#hunt #hBtns #hAuto{right:218px;bottom:24px}}
+

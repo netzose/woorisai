@@ -1,5 +1,5 @@
 // 노아 온라인 : 로그인, 캐릭터 저장, 실시간 방 연결. 서버는 같은 주소의 /api 와 /ws 이다
-const VER=64,Srv={me:null,c:+(()=>{try{return sessionStorage.getItem('noah.c')}catch(e){}})()||0,sid:'',rev:0,data:'',dirty:0,busy:0,at:0,stop:'',err:''}
+const VER=65,Srv={me:null,c:+(()=>{try{return sessionStorage.getItem('noah.c')}catch(e){}})()||0,sid:'',rev:0,data:'',dirty:0,busy:0,at:0,stop:'',err:''}
 // 캐릭터 자리 : 서버에 물을 때마다 지금 쓰는 자리(1~3)를 함께 알린다. 0 은 마지막에 고른 자리
 // 창마다 고른 자리를 기억해서, 두 창에서 다른 캐릭터를 켜도 새로 고칠 때 섞이지 않는다
 const slotSet=c=>{try{c?sessionStorage.setItem('noah.c',c):sessionStorage.removeItem('noah.c')}catch(e){}}
@@ -58,8 +58,8 @@ function signUp(e){e.preventDefault();act0(async()=>{let id=idV(),pw=$('pw').val
 const HR={f:0,b:0,job:0}
 // ── 캐릭터 고르기 : 한 계정에 셋까지
 let CH=null
-const chOn=n=>JOBN[n.job?1:0]+' Lv.'+(n.lv||1)+(n.tl?' <b>★'+n.tl+'</b>':'')
-const JOBN=['전사','마법사']
+const chOn=n=>JOBN[n.job===2?2:n.job?1:0]+' Lv.'+(n.lv||1)+(n.tl?' <b>★'+n.tl+'</b>':'')
+const JOBN=['전사','마법사','소환사']
 function charUI(){if(!CH){loadCh();return '<h2>캐릭터 고르기</h2><p>불러오는 중이에요.</p>'+err0+back('home')}
  let h='<h2>캐릭터 고르기</h2><p>한 계정에 <b>세 명</b>까지 키울 수 있어요. 레벨, 재화, 장비는 캐릭터마다 따로예요.</p><div class="chs">';for(let c=1;c<=3;c++){let n=CH.l.find(v=>v.c===c),me=c===Srv.c;h+=n?'<button type="button" class="ch'+(me?' on':'')+'" onclick="'+(me?"show('home')":'goChar('+c+')')+'"><i>'+(n.f&&hunt.charPic?hunt.charPic(n.f,n.b,n.job):'')+'</i><span><strong>'+(n.nick?hx(n.nick):'이름을 정하지 않았어요')+'</strong><small>'+(n.nick?chOn(n):'눌러서 캐릭터를 완성하세요')+'</small></span><em>'+(me?'플레이 중':'고르기')+'</em></button>':'<button type="button" class="ch new" onclick="goChar('+c+')"><i>+</i><span><strong>새 캐릭터 만들기</strong><small>'+c+'번째 자리가 비어 있어요</small></span></button>'}
  return h+'</div>'+err0+back('home')}
