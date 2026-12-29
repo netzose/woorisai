@@ -959,11 +959,11 @@ function think(dt){
  for(let b of B)if(!b.own){let ex=P.x-b.x,ey=P.y-9-b.y,e=hyp(ex,ey),v=hyp(b.vx,b.vy)||1;if(e<44&&ex*b.vx+ey*b.vy>0){let s=ex*-b.vy+ey*b.vx>0?1:-1;x+=-b.vy/v*s*1.5;y+=b.vx/v*s*1.5}}
  if(P.x<40)x+=1.2;if(P.x>280)x-=1.2;if(P.y<60)y+=1.2;if(P.y>258)y-=1.2
  let n=hyp(x,y);if(n>1){x/=n;y/=n;n=1}
- {let q=dodge(x,y);if(q){ai.b=0;if(!(P.dc>0)&&hyp(q[0],q[1])>.5){let v=danger(P.x,P.y);if(v>=3&&danger(cl(P.x+q[0]*80,16,304),cl(P.y+q[1]*80,38,276))<v*.5)dash(Math.atan2(q[1],q[0]))}return q}}
+ {let q=dodge(x,y);if(q){ai.b=0;if(!(P.dc>0||P.da>0)&&hyp(q[0],q[1])>.5){let v=danger(P.x,P.y);if(v>=3&&danger(cl(P.x+q[0]*80,16,304),cl(P.y+q[1]*80,38,276))<v*.5)dash(Math.atan2(q[1],q[0]))}return q}}
  // 막히면 옆으로 돌아간다
  ai.b+=dt;if(ai.b>.22){if(n>.3&&hyp(P.x-ai.x,P.y-ai.y)<spd()*.22*.3){ai.av=.45;ai.ad=-ai.ad}ai.x=P.x;ai.y=P.y;ai.b=0}
  if(ai.av>0){ai.av-=dt;let q=x;x=x*.2-y*ai.ad;y=y*.2+q*ai.ad;far=Math.min(far,40)}
- if(!(P.dc>0)&&far>18&&hyp(x,y)>.3)goDash(x,y,far)
+ if(!(P.dc>0||P.da>0)&&far>18&&hyp(x,y)>.3)goDash(x,y,far)
  return [x,y]
 }
 // 이동 대시 : 가는 길이 막혔거나 위험한 자리로 떨어지면 쓰지 않고 걷는다
@@ -986,7 +986,7 @@ function spotsNear(){ // 앞에 있는 건물
 function step(dt){if(SP)return stepSp(dt)
  let raw=dt;tick5(raw);if(slow>0){slow-=dt;dt*=.4}{let f=Math.pow(1e-5,dt);if(stop>0){stop-=raw;net2(raw);return}kikX*=f;kikY*=f;if(zoom>0)zoom=Math.max(0,zoom-dt*8)}
  tm+=dt;if(shake>0)shake-=dt;if(banner&&(banner.t-=dt)<0)banner=null
- for(let k of ['cd','sk','s2','s3','s4','s5','s6','s7','s8','dc','inv','at','hurt','cheer','lg'])if(P[k]>0)P[k]=Math.max(0,P[k]-dt)
+ for(let k of ['cd','sk','s2','s3','s4','s5','s6','s7','s8','dc','da','inv','at','hurt','cheer','lg'])if(P[k]>0)P[k]=Math.max(0,P[k]-dt)
  net2(raw)
  if(tr){tr.t+=dt/.5;if(tr.t>=1)endMove();return}
  let o=zone(P.z);for(let k of ['trees','rocks'])for(let t of o[k]){if(t.sh>0)t.sh-=dt;if(t.hp<=0&&Date.now()>t.t&&hyp(t.x-P.x,t.y-P.y)>30){t.hp=3;resol()}}
@@ -2018,12 +2018,12 @@ function apart(c,dt){if(P.down||cap)return;let x=0,y=0;for(let o of [P,...CS]){i
 // ───── 2.01 대시 : 누구나 쓰는 기본 기술. 지나온 자리에 내 모습이 진한 잔상으로 남는다
 const DT=.2,DCD=1.2,DV=430,GSP=16,ghP=[],ghM=document.createElement('canvas');let GH=[],ghI=0
 const ghCol=o=>(o===P||o.o0===P)&&P.dash&&P.dash.wr?'#ff7a2e':(o.gr||0)?GC[o.gr]:'#7fd0ff',dashK=q=>1.5-Math.min(1,q)
-function dash(ang,k=1){k=k>0&&k<1?k:1; // 조이스틱 쪽으로, 가만히 있으면 바라보는 쪽으로 미끄러진다. 그동안은 맞지 않는다
+const dzE75=e=>!!e&&e.z>0&&e.s===5&&qOf(e)===1,dz75=()=>!PV&&!TU&&dzE75(eOn(5));function dash(ang,k=1){k=k>0&&k<1?k:1; // 조이스틱 쪽으로, 가만히 있으면 바라보는 쪽으로 미끄러진다. 그동안은 맞지 않는다
  if(PV&&PV.ph!=='go'||P.down||tr||cap||P.dash||P.dc>0||ulT>0)return false
  if(sit){let [u,v]=RS[sit.i];P.x=u;P.y=v+10;sit=null}
  let x=J.x+(key1.ArrowRight?1:0)-(key1.ArrowLeft?1:0),y=J.y+(key1.ArrowDown?1:0)-(key1.ArrowUp?1:0),a=ang
  if(a==null){let q=hyp(x,y)<.18&&autoOn()?dodge(0,0):null;a=hyp(x,y)>.18?Math.atan2(y,x):q&&hyp(q[0],q[1])>.1?Math.atan2(q[1],q[0]):P.ang}
- P.dc=DCD*Math.max(0,1-grantStat(17));P.dash={base:1,t:DT,T:DT,vx:Math.cos(a)*DV*k,vy:Math.sin(a)*DV*k,a};P.ang=a;P.at=0;face(a);act('h',a,k<1?Math.round(k*100)/100:0);sfx('dash');buzz(14);dashFx(P,a);return true}
+ P.dc=dz75()?0:DCD*Math.max(0,1-grantStat(17));P.da=dz75()&&grantStat(17)<1?DCD:0;P.dash={base:1,t:DT,T:DT,vx:Math.cos(a)*DV*k,vy:Math.sin(a)*DV*k,a};P.ang=a;P.at=0;face(a);act('h',a,k<1?Math.round(k*100)/100:0);sfx('dash');buzz(14);dashFx(P,a);return true}
 function dashStep(dt){let q=P.dash,d=Math.min(dt,Math.max(0,q.t)),k=dashK(1-q.t/q.T),x=P.x,y=P.y;q.t-=dt;slide(P,q.vx*k*d,q.vy*k*d,false);P.mv=1;P.step+=dt*1.5
  if(S.shk){camOX-=(P.x-x)*.42;camOY-=(P.y-y)*.42}if(q.t<=0){P.dash=null;dashEnd(P,q.a);if(here())beat(true)}}
 function dashQ(a,k){Q.dsh={t:DT,a,k:k>.1&&k<1?k:1};Q.dash=1;Q.at=0;dashFx(Q,a)}
@@ -2762,7 +2762,7 @@ let lay=null;function live(){ // 자주 바뀌는 막대와 숫자
  if(!lay||lay.n--<1){let a=$('hSide'),b=$('hLeft');lay={n:14,w:$('hView').offsetWidth/UI.u,s:[a.offsetLeft,a.offsetTop,a.offsetWidth,a.offsetHeight],l:[b.offsetLeft,b.offsetTop,b.offsetWidth,b.offsetHeight]}}
  {let k=lay.w/VW,x=(P.x-camX)*k,y=(P.y-10-camY)*k,[a,b,w,h]=lay.s,l=a-22,t=b-26;$('hSide').classList.toggle('dim',x>l&&x<l+w+44&&y>t&&y<t+h+60);[a,b,w,h]=lay.l;l=a-14;t=b-14;$('hLeft').classList.toggle('dim',h>9&&x>l&&x<l+w+28&&y>t&&y<t+h+44)}
  let m=hpMax();wide('hHp',P.hp/m);put('hHpT',Math.ceil(P.hp)+(P.sh>0?' +'+Math.ceil(P.sh):'')+' / '+m);wide('hXp',S.lv<60?S.xp/xpNeed(S.lv):S.tl<TLM?S.tx/txN(S.tl):1);put('hLv',lvT());put('hCoin',nS68(S.coin));put('hMd',nS68(S.md));put('hBreadN',S.bread);{let t=S.hot-Date.now(),e=$('hHotW');if(e.hidden!==!(t>0)){e.hidden=!(t>0);if(e.hidden)say('핫타임이 끝났어요.')}if(t>0){put('hHot','2배 '+hms(t));if($('hHotL'))put('hHotL',hms(t))}}if(Q.on)wide('hMateH',Q.h/100)
- let c=NS9.map(skCd);put('hCp',num(cp9()));$('hD').style.setProperty('--c',(P.dc/Math.max(.00001,DCD*(1-grantStat(17)))).toFixed(3));for(let [id,v,n] of [['hB',P.sk,c[0]],['hJ',P.s2,c[1]],['hL',P.s3,c[2]],['hK4',P.s4||0,c[3]],['hK5',P.s5||0,c[4]],['hK6',P.s6||0,c[5]],['hK7',P.s7||0,c[6]],['hK8',P.s8||0,c[7]]]){let e=$(id);e.style.setProperty('--c',Math.min(1,v/n).toFixed(3));e.classList.toggle('wait',v>.12);e.lastElementChild.textContent=v>.12?Math.ceil(v):''}
+ let c=NS9.map(skCd);put('hCp',num(cp9()));$('hD').classList.toggle('dz',dz75());$('hD').style.setProperty('--c',(P.dc/Math.max(.00001,DCD*(1-grantStat(17)))).toFixed(3));for(let [id,v,n] of [['hB',P.sk,c[0]],['hJ',P.s2,c[1]],['hL',P.s3,c[2]],['hK4',P.s4||0,c[3]],['hK5',P.s5||0,c[4]],['hK6',P.s6||0,c[5]],['hK7',P.s7||0,c[6]],['hK8',P.s8||0,c[7]]]){let e=$(id);e.style.setProperty('--c',Math.min(1,v/n).toFixed(3));e.classList.toggle('wait',v>.12);e.lastElementChild.textContent=v>.12?Math.ceil(v):''}
  $('hMate').classList.toggle('dim',!!banner&&!banner.y);$('hView').classList.toggle('cine',intT>.25||logoT>.25);$('hView').classList.toggle('pgon',!!pgCd);$('hView').classList.toggle('cut9',cutT>.12);let g=$('hGoal'),b=M.find(q=>q.boss),w=!owned(P.z)&&!tr&&!cap&&!freed;g.hidden=!w;if(w){g.classList.toggle('boss',!!b);g.classList.toggle('fev',fv>0);if(b){let n=b.k[0]==='X'?pgMax(P.z):1,q=pgOf(b),e=b.tf>TFT*.6?0:b.hp/b.mh,k=b.k[0]==='X'?q:0;if(g.dataset.pg!=k)g.dataset.pg=k;put('hGoalT',MT[b.k][0]+(n>1?' '+'◆'.repeat(q)+'◇'.repeat(n-q):''));put('hGoalN',(n>1?q+'페이지 ':'')+(e?Math.max(1,Math.ceil(100*e)):0)+'%');wide('hGoalB',e)}else if(g.dataset.pg)delete g.dataset.pg;if(b);else if(P.z>=PVZ);else if(isG(P.z)){let q=mtProg();put('hGoalT',mtTop?tm<mtBT?'산지기가 돌아오기까지 '+Math.ceil(mtBT-tm)+'초':'꼭대기에 올랐어요!':'꼭대기까지');put('hGoalN',Math.round(q*100)+'%');wide('hGoalB',q)}else if(P.z>=5000){let F1=isF(P.z);put('hGoalT',F1?fv>0?'피버타임!':semiT>0?'기척이 다가와요…':'피버까지':isX(P.z)?'보스가 다가와요':WKD[wI(P.z)][0]);put('hGoalN',F1?fv>0?Math.ceil(fv)+'초':kills+' / '+fnN():isX(P.z)?'':kills+' / '+WGO[P.z%10-1]);wide('hGoalB',F1?fv>0?fv/FV0:kills/fnN():isX(P.z)?0:kills/WGO[P.z%10-1])}else if(P.z===RAID){put('hGoalT','대장이 다가와요!');put('hGoalN','');wide('hGoalB',0)}else{let n=need(P.z);put('hGoalT',(isR(P.z)?'감옥 · ':P.z>100?floor(P.z)+'층 · ':'')+(kills>=n?'대장이 다가와요!':'몬스터'));put('hGoalN',kills>=n?'':kills+' / '+n);wide('hGoalB',kills/n)}}
  let a=near1?(typeof near1.k==='number'&&yields(P.z,near1.k)?.n?'거두기':near1.k==='door'?'나가기':P.z===ROOM?(furAt(RN0(near1.k))?'보기':'놓기'):typeof near1.k==='number'&&!plotAt(P.z,near1.k)?(P.z===HOME||opened(P.z,near1.k)?'짓기':'넓히기'):'열기'):'';put('hAt',a);$('hA').classList.toggle('act',!!a);html('hAi',a?'tap':WI[S.job],IC[a?'tap':WI[S.job]]);$('hAuto').classList.toggle('run',autoOn()&&ai.hold<=0)
 }
@@ -3665,13 +3665,13 @@ const best21=(z,s)=>S.eq.filter(e=>e.z===z&&e.s===s).sort((a,b)=>b.g-a.g||qOf(a)
 let rlZ=1,rlS=0,rlE=null
 function box21(){let r=RS21[rlZ],w=sN[rlZ],c=best21(rlZ,rlS),ok=S.rl>=RLC&&S.coin>=RLG,h='<div class="hRole hSeg rl4">'+[1,2,3,4].map(i=>'<button class="'+(i===rlZ?'on':'')+'" onclick="hunt.rlT('+i+')">'+RS21[i].n+'</button>').join('')+'</div>'
  h+='<div class="rl21 s'+rlZ+'"><div class="rlH">'+hdIco(XN(8+rlZ),1.05)+'<div><strong>'+r.n+' 세트</strong><small>'+jo(r.b,'이','가')+' 주거나 조각으로 만들어요</small><em>'+w+' / 6 착용 중</em></div></div><div class="rlG">'+EQN.map((n,s)=>{let e=best21(rlZ,s),on=e&&S.on[s]===e.i;return '<button class="'+(s===rlS?'on ':'')+(e?'':'no ')+(on?'w':'')+'" onclick="hunt.rlP('+s+')" aria-label="'+n+'">'+ico('y_r'+rlZ+s,1.7)+'<b>'+(e?GN[e.g]+' +'+e.l:n)+'</b></button>'}).join('')+'</div></div>'
- h+='<div class="rlF">'+r.t.map((t,i)=>'<div class="'+(w>=[2,4,6][i]?'on':'')+'"><b>'+[2,4,6][i]+'개</b><span>'+t+'</span></div>').join('')+'</div>'
+ h+='<div class="rlF">'+r.t.map((t,i)=>'<div class="'+(w>=[2,4,6][i]?'on':'')+'"><b>'+[2,4,6][i]+'개</b><span>'+t+'</span></div>').join('')+'</div>'+dzT75(dzE75(eOn(5))&&eOn(5).z===rlZ,r.n+'의 신발 고정 옵션 · ')
  h+='<div class="hWal big">'+gainL({coin:S.coin},1.6)+'<span>'+gIc('rl',1.6)+num(S.rl)+'</span></div>'
  h+='<div class="hRow rlM">'+ico('y_r'+rlZ+rlS,1.5)+'<div><strong>'+r.n+'의 '+EQN[rlS]+'</strong><small>'+EQT[rlS]+' '+(rlS===2?'-':'+')+(EQV[rlS][4]*120).toFixed(1)+'%부터 · 신화 '+(100-RLP)+'%, 불멸 '+RLP+'%</small></div></div>'
  h+=hb('만들기 · 조각 '+RLC+'개, 동전 '+num(RLG),'rlMk()',true,!ok)+(c?'<div class="hTwo">'+hb('가진 것 보기',"open('eqi',"+c.i+')')+hb(S.on[c.s]===c.i?'벗기':'착용하기','rlOn('+c.i+')')+'</div>':'')
  return h+'<p>유물은 같은 등급 장비보다 능력이 20% 높고 잠긴 채로 나와요. 조각은 <b>유물 사냥터</b>와 새 보스 넷에게서 얻어요.</p><p>보스에게서 바로 나올 확률은 보통 12%, 어려움 30%, 불멸 60%예요.</p>'}
 function rlWin(){let e=rlE;return e?'<div class="hDraw n1"><div class="hCard pop g'+e.g+'">'+ico(eI(e),3.4)+'<strong>'+GN[e.g]+' '+eNm(e)+'</strong><small>'+eqTxt(e)+'</small></div></div><div class="hTwo">'+hb('착용하기','rlOn('+e.i+',1)',true)+hb('더 만들기',"open('rel')")+'</div>':''}
-const set21T=e=>{if(!e.z)return '';let r=RS21[e.z],w=sN[e.z];return '<h3>'+r.n+' 세트 <span class="in">'+w+' / 6</span></h3><div class="rlF">'+r.t.map((t,i)=>'<div class="'+(w>=[2,4,6][i]?'on':'')+'"><b>'+[2,4,6][i]+'개</b><span>'+t+'</span></div>').join('')+'</div>'}
+const dzT75=(on,x)=>'<div class="rlF dzF"><div class="dz'+(on?' on':'')+'"><b>1등급</b><span>'+x+'대시 쿨타임 제거</span></div></div>';const set21T=e=>{if(!e.z)return '';let r=RS21[e.z],w=sN[e.z];return (e.s===5?'<h3>고정 옵션'+(dzE75(e)?'':' <span class="in">1등급 신발에만 붙어요</span>')+'</h3>'+dzT75(dzE75(e),''):'')+'<h3>'+r.n+' 세트 <span class="in">'+w+' / 6</span></h3><div class="rlF">'+r.t.map((t,i)=>'<div class="'+(w>=[2,4,6][i]?'on':'')+'"><b>'+[2,4,6][i]+'개</b><span>'+t+'</span></div>').join('')+'</div>'}
 const rel21B=()=>'<button class="rlB" onclick="hunt.open(\'rel\')">'+ico('y_relic',1.15)+'<div><strong>유물 세트</strong><small>조각 '+num(S.rl)+'개'+(S.rl>=RLC?' · 지금 만들 수 있어요':'')+'</small></div><i>›</i></button>'
 // ───── 초월 레벨 : 60 다음부터 쌓이는 경험치로 오른다. 하나마다 공격력과 체력 +1%
 const TLM=100,txN=n=>Math.round(4e4*Math.pow(1.07,n)),eic=qualityArt;

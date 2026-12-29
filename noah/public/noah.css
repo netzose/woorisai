@@ -1583,3 +1583,9 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 #hunt #hBtns .hi.ri{border-radius:50%;transform:scale(1.24);box-shadow:inset 0 0 0 1px #ffffff40}
 @media (orientation:landscape) and (max-height:460px){#hunt #hBtns #hAuto{right:218px;bottom:24px}}
 
+/* VER 68 : 대시 대기 시간 없음 표시 */
+#hunt #hBtns #hD.dz{box-shadow:0 0 0 2px #ffe07a,0 0 14px #5fd0ffb0}
+#hunt #hBtns #hD.dz:after{content:'∞';position:absolute;right:-5px;top:-6px;width:20px;height:20px;border-radius:50%;background:linear-gradient(180deg,#ffe978,#ffb52e);color:#4a2400;font:900 15px/20px sans-serif;text-align:center;box-shadow:0 1px 3px #0008}
+#hunt #hBox .rlF .on span,#hBox.rpg .rlF .on span{color:#ffe9a8}
+#hBox .rlF .dz span{font-weight:700}
+
