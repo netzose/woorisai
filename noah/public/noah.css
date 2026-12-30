@@ -1725,3 +1725,33 @@ i.ic1,.hi.ic1{filter:none!important}
 #hBox.rpg .qX small.up{color:#7dff9a;font-weight:800}
 .up95{margin:6px 0 2px;text-align:left}#hBox .up95 b{display:block;margin:9px 0 3px;font-size:14px;color:#ffe39a}.up95 ul{margin:0;padding:0 0 0 16px;color:#d8cbee;font-size:13px;line-height:1.5}.up95 li{margin:2px 0}
 
+/* VER 96 : 새 보스 장비 다섯 세트의 색 */
+.z8{--z:#a07cff;--z1:#6a48d8;--z2:#140a38;--zt:#fff6c8}.z9{--z:#ff6a54;--z1:#4a4668;--z2:#0a0812;--zt:#fff}.z10{--z:#5cf0a4;--z1:#1f9c62;--z2:#042a1a;--zt:#03301c}.z11{--z:#8ea2ff;--z1:#3c4ad0;--z2:#060a34;--zt:#fff}.z12{--z:#ffd050;--z1:#c8243a;--z2:#26040c;--zt:#4a1200}
+.rpg .z8>.bg,.rpg .z9>.bg,.rpg .z10>.bg,.rpg .z11>.bg,.rpg .z12>.bg{background:radial-gradient(70% 60% at 50% 36%,var(--z1),#0000 100%),linear-gradient(180deg,var(--z1),var(--z2) 82%)}
+#hunt .rpg .z8.rz,#hunt .rpg .z9.rz,#hunt .rpg .z10.rz,#hunt .rpg .z11.rz,#hunt .rpg .z12.rz{box-shadow:0 0 0 1px #0a0616,0 0 0 2.5px var(--z),0 0 12px var(--z),0 3px 6px #0009}
+.z8>.zn{background:#6a48d8}.z9>.zn{background:#c8301e}.z11>.zn{background:#4452d8}.zT.z8{background:#6a48d8}.zT.z9{background:#c8301e}.zT.z11{background:#4452d8}
+.rl21.s8{--a:#6a48d8;--b:#2a1c6a}.rl21.s9{--a:#b8382a;--b:#1c1a28}.rl21.s10{--a:#2fb070;--b:#0a4a30}.rl21.s11{--a:#4a5ae8;--b:#141a5a}.rl21.s12{--a:#d8942a;--b:#7a0c22}
+.rlG.two{grid-template-columns:repeat(2,minmax(0,92px));justify-content:center}
+
+/* VER 96 : 1등급 불멸 유물. 밝은 성광 바탕, 도는 빛살, 금빛과 세트색 테두리, 떠오르는 빛 */
+.rpg .r1>.gl:before{background:conic-gradient(#fff,var(--z) 9%,#ffd84a 20%,#fff 27%,var(--z) 38%,#ffd84a 50%,#fff 54%,var(--z) 64%,#ffd84a 77%,#fff 82%,var(--z) 92%,#fff)!important;animation-duration:2.6s!important}
+#hunt .rpg .r1>.bg{inset:3.5px;background:radial-gradient(62% 54% at 50% 42%,#fffef2 0,#fff3bd 34%,#0000 78%),linear-gradient(170deg,#ffe9a0,var(--z) 62%,var(--z1) 100%);box-shadow:inset 0 0 0 1.5px #fff8,inset 0 -10px 14px -4px var(--z1)}
+.rpg .r1>.bg:before{content:'';position:absolute;left:50%;top:42%;width:190%;aspect-ratio:1;margin:-95% 0 0 -95%;background:repeating-conic-gradient(#ffffffd9 0 6deg,#fff0 9deg 21deg,#ffffffd9 24deg);-webkit-mask:radial-gradient(#000 8%,#0000 62%);mask:radial-gradient(#000 8%,#0000 62%);animation:gl29 14s linear infinite}
+#hunt .rpg .r1.rz{box-shadow:0 0 0 1px #2a1400,0 0 0 3px #ffe07a,0 0 0 4.5px var(--z),0 0 18px 3px var(--z),0 3px 7px #0009}
+.rpg .r1>.zn{background:linear-gradient(90deg,#a85a00,#ffcf3a 22%,#fffbe0 50%,#ffcf3a 78%,#a85a00);color:#4a1c00;text-shadow:none}
+.fxr{position:absolute;inset:3px;z-index:1;pointer-events:none;overflow:hidden;border-radius:9px}
+.fxr i{position:absolute;bottom:14%;width:9px;height:9px;opacity:0;background:radial-gradient(#fff,var(--z) 45%,#0000 70%);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);background:#fff;filter:drop-shadow(0 0 2px var(--z1));animation:up110 2.6s linear infinite}
+.fxr i:nth-child(1){left:8%}.fxr i:nth-child(2){left:34%;animation-delay:-1.7s;width:6px;height:6px}.fxr i:nth-child(3){left:62%;animation-delay:-.8s;width:7px;height:7px}.fxr i:nth-child(4){left:82%;animation-delay:-2.1s}
+@keyframes up110{0%{transform:translateY(10px) scale(.3) rotate(0);opacity:0}25%{opacity:1}100%{transform:translateY(-58px) scale(1) rotate(120deg);opacity:0}}
+.itP .fxr{inset:4px}.itP .fxr i{scale:1.7;animation-duration:3.2s}
+.itP.r1{box-shadow:0 0 0 1px #2a1400,0 0 0 3px #ffe07a,0 0 0 5.5px var(--z),0 0 34px 6px var(--z)}
+#hunt .hCard.ez.r1{border-color:#ffe07a!important;background:radial-gradient(70% 44% at 50% 34%,#fffef2,#fff0b0 45%,#0000 80%),linear-gradient(170deg,#ffe9a0,var(--z) 55%,var(--z1))!important;box-shadow:0 0 0 2px var(--z),0 0 26px 4px var(--z)}
+.still .fxr i,.still .r1>.bg:before{animation:none!important}.still .fxr i{opacity:.9;transform:translateY(-22px)}
+@media(prefers-reduced-motion:reduce){.fxr i,.r1>.bg:before{animation:none!important}}
+/* 창고 */
+.whB{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.whB>div{padding:9px 11px;border-radius:12px;background:#0c0719b3;box-shadow:inset 0 0 0 1px #6b56a8}.whB span{font-size:12.5px;color:#cfc3ee}.whB b{float:right;font-size:13.5px;color:#ffe9a8}.whB i{display:block;clear:both;height:7px;margin-top:7px;border-radius:9px;overflow:hidden;background:#2a1d4a}.whB u{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#d8942a,#ffe07a)}
+
+/* VER 96 : 창세 레벨 */
+.gz11{background:linear-gradient(120deg,#141a5a,#4a1c8a 45%,#8a1c6a 78%,#8a4a1c)!important;box-shadow:inset 0 0 0 1.5px #d8c0ff8c,0 0 18px #8a5aff66;margin-top:8px}.gz11 em .hi{vertical-align:middle;margin-right:3px}
+.gzP{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(10,1fr);gap:4px;width:100%;margin-top:8px}.gzP u{height:8px;border-radius:3px;background:#0008;box-shadow:inset 0 0 0 1px #ffffff2e}.gzP u.o{background:#7a5ad8}.gzP u.f{background:linear-gradient(90deg,#8adfff,#c79aff,#ff9ad8,#ffd86a)}
+

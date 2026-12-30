@@ -1,5 +1,5 @@
 const grantLabels=['공격속도','크리티컬 확률','공격력','스킬 쿨타임 감소','이동속도','최대 체력','받는 피해 감소','크리티컬 데미지','보스 공격력','체력 흡수','연쇄 번개','가시 반격','처치 회복','경험치 획득','동전 획득','전리품 획득','재료 저장량','대시 쿨타임 감소']
-const grantMoney={coin:'동전',md:'증표',tk:'뽑기권',thr:'실',bt:'보스 입장권',rt:'레이드 입장권',im:'불멸석',mst:'신화석',grd:'강화 수호석',rl:'유물 조각',bread:'빵','mat.wood':'나무','mat.stone':'돌','mat.jelly':'젤리','goods.wheat':'밀','goods.egg':'달걀','goods.milk':'우유','goods.berry':'딸기','goods.honey':'꿀'}
+const grantMoney={coin:'동전',md:'증표',tk:'뽑기권',thr:'실',bt:'보스 입장권',rt:'레이드 입장권',im:'불멸석',mst:'신화석',grd:'강화 수호석',rl:'유물 조각',gst:'창세의 돌',bread:'빵','mat.wood':'나무','mat.stone':'돌','mat.jelly':'젤리','goods.wheat':'밀','goods.egg':'달걀','goods.milk':'우유','goods.berry':'딸기','goods.honey':'꿀'}
 const grantMax=k=>k==='bread'?9:k==='bt'?99:1e12
 function fillMoney(data,key){
  for(const k of key==='all'?Object.keys(grantMoney):[key]){
@@ -17,8 +17,8 @@ function normalize(b){
  if(kind==='gear'||kind==='weapon'){
   if(!Array.isArray(b.stats)||b.stats.length!==18||!b.stats.every(x=>Number.isFinite(x)&&x>=0&&x<=STAT_MAX))return null
   const {stats,s,g,q,l,z,j,w}=b
-  if(kind==='gear'&&int(s,0,5)&&int(g,0,5)&&int(q,1,3)&&int(l,0,15)&&int(z,0,7)&&(!z||g>=4)&&(g>=2||q===3))return {kind,s,g,q,l,z,stats}
-  if(kind==='weapon'&&int(j,0,2)&&int(w,1,57)&&(j===1||w<53||w>54)&&(j<2||w<29||w>48))return {kind,j,w,stats}
+  if(kind==='gear'&&int(s,0,5)&&int(g,0,5)&&int(q,1,3)&&int(l,0,15)&&int(z,0,12)&&(z<8||s<2)&&(!z||g>=4)&&(g>=2||q===3))return {kind,s,g,q,l,z,stats}
+  if(kind==='weapon'&&int(j,0,3)&&int(w,1,62)&&(j===1||w<53||w>54)&&(j<2||w<29||w>48))return {kind,j,w,stats}
   return null
  }
  if(kind==='cos'&&Number.isInteger(b.cos)&&b.cos>=49&&b.cos<90)return {kind,cos:b.cos}
