@@ -185,6 +185,7 @@ const WEP=[[0,
 ['용의 눈',3,'burn',35,'#ff8a3a','#a82a3a'],['쌍둥이 별 지팡이',3,'twin',25,'#8fd8ff','#ffb0d8'],['유령 촛불',3,2,15,'#c4b0ff','#5a4fd0'],['나비 지팡이',3,'split',3,'#c4b4ff','#ff8ad0'],
 ['은하 지팡이',4,'star',8,'#a88cff','#ffe46a'],['불사조 지팡이',4,'boom',70,'#ffb03a','#ff5a2a'],['빙하 지팡이',4,'ice',25,'#a8e4ff','#3f9ae0'],['무지개 지팡이',4,'all',10,'#ffe46a','#ff7fc0']]]
 const WPX=[.05,.12,.22,.36,.55],WTD={burn:v=>v+'% 확률로 불이 붙어 세 번 더 아파요',ice:v=>v+'% 확률로 적을 얼려요',wave:v=>v+'번째 공격마다 검기가 날아가요',wide:v=>'공격이 닿는 곳이 '+v+'% 넓어요',coin:v=>'동전을 '+v+'% 더 얻어요',twin:v=>v+'% 확률로 한 번 더 때려요',star:v=>v+'% 확률로 별이 떨어져 주변까지 다쳐요',boom:v=>'물리친 적이 터져 주변에 공격력 '+v+'% 피해를 줘요',all:v=>'크리티컬, 공격 속도, 스킬 재사용, 체력 흡수가 '+v+'%까지 올라요',split:v=>v+'번째 공격마다 세 갈래로 나가요'}
+for(let l of WEP)for(let w of l)if(w&&(w[0]==='심연의 눈'||w[0]==='심연의 별 지팡이')&&w[2]===3)w[3]=40;
 const wkOf=(j=S.job)=>WEP[j][S.we[j]]?S.we[j]:0,wpT=(j=S.job)=>WEP[j][wkOf(j)]||null,wpK=(j,i)=>j+'_'+i,wpN=(j,i)=>S.wp[wpK(j,i)]||0,wkV=(j=S.job)=>S.wv&&(S.wv[j]===0||WEP[j][S.wv[j]]&&wpN(j,S.wv[j]))?S.wv[j]:wkOf(j),wpFree=(j,i)=>wpN(j,i)-(S.we[j]===i||S.wv&&S.wv[j]===i?1:0),wpTx=t=>typeof t[2]==='number'?OPT[t[2]][0]+' +'+t[3]+'%':WTD[t[2]](t[3]),wpHas=n=>{if(PVF())return 0;let t=wpT();return t&&t[2]===n?t[3]:0},wName=(j=S.job)=>(wpT(j)||[JOB[j][2]])[0]
 const wpAll=(j=S.job)=>WEP[j].map((_,i)=>i).filter(i=>i&&(!WXL[i]||wpN(j,i))),WPQ=1e3 // 뽑기에서 쓰는 번호 : 직업 × 1000 + 번호
 function wpAdd(j,i,n=1){let k=wpK(j,i);S.wp[k]=Math.min(99,(S.wp[k]||0)+n);return S.wp[k]}
