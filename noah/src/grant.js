@@ -18,7 +18,7 @@ function normalize(b){
   if(!Array.isArray(b.stats)||b.stats.length!==18||!b.stats.every(x=>Number.isFinite(x)&&x>=0&&x<=STAT_MAX))return null
   const {stats,s,g,q,l,z,j,w}=b
   if(kind==='gear'&&int(s,0,5)&&int(g,0,5)&&int(q,1,3)&&int(l,0,15)&&int(z,0,7)&&(!z||g>=4)&&(g>=2||q===3))return {kind,s,g,q,l,z,stats}
-  if(kind==='weapon'&&int(j,0,1)&&int(w,1,57)&&(j===1||w<53||w>54))return {kind,j,w,stats}
+  if(kind==='weapon'&&int(j,0,2)&&int(w,1,57)&&(j===1||w<53||w>54)&&(j<2||w<29||w>48))return {kind,j,w,stats}
   return null
  }
  if(kind==='cos'&&Number.isInteger(b.cos)&&b.cos>=49&&b.cos<90)return {kind,cos:b.cos}
