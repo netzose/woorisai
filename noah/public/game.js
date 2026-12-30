@@ -5340,7 +5340,9 @@ function thCtx(z,f){let a=TS,b=IMC,c=TDM,e=TCX,m=M;TS=z.ts;IMC=z.im;TDM=z.dm||nu
 function thNew(o,id,dm,f){let z={id,o,t:0,n:0,every:99,T:99,x:o.x,y:o.y,dm,ts:[],im:[],mv(z,dt){thCtx(z,()=>{immStep(dt);tsStep(dt)});if(!z.ts.length&&!z.im.length)z.t=z.T}};(dm?dm.z:Z).push(z);thCtx(z,f)}
 function foeT(o,R){if(!TDM&&o===P)return foe(R);let b=null,e=R;for(let q of M)if(!q.dead&&!(q.in>0&&q.boss)){let d=hyp(q.x-o.x,q.y-o.y)-(q.boss?14:0);if(d<e){e=d;b=q}}return b}
 // 한 번의 피해를 n 번으로 나눠 맞힌다. 무기 능력은 첫 타격에만, 체력 흡수는 모두 받는다
-function hitN(o,q,d,n,a,kb=0,fz=0){let one=j=>{if(q.dead)return;let k=j===n-1?kb:0,z=j?0:fz;if(TDM)return demoHit(q,0,a,k*.4,z);if(z){q.fk=11;q.fkT=tm+z}let no=noOpt,f0=F.length;if(j)noOpt=1;smN=tm+.02;try{hit(q,d/n*(.92+Math.random()*.16),a,k,z,2)}finally{noOpt=no;smN=0}if(j){suck+=d/n*optv(0);for(let i=F.length;i-->f0;)if(!F[i].end&&!F[i].hit&&['sk','rg','cut','imp','p'].includes(F[i].k))F.splice(i,1)}q.fl=Math.min(q.fl||0,.05)};one(0);for(let j=1;j<n;j++)TS.push({t:-j*.052,T:.02,go(){one(j)}})}
+// 연타 중에 몬스터가 내내 하얗게 덮이지 않도록 번쩍임은 0.25초에 한 번만
+const fl94=q=>{if(!q.fl)return;if(Math.abs(tm-(q.f94??-9))>.25){q.f94=tm;q.fl=.05}else q.fl=0}
+function hitN(o,q,d,n,a,kb=0,fz=0){let one=j=>{if(q.dead)return;let k=j===n-1?kb:0,z=j?0:fz;if(TDM)return demoHit(q,0,a,k*.4,z);if(z){q.fk=11;q.fkT=tm+z}let no=noOpt,f0=F.length;if(j)noOpt=1;smN=tm+.02;try{hit(q,d/n*(.92+Math.random()*.16),a,k,z,2)}finally{noOpt=no;smN=0}if(j){suck+=d/n*optv(0);for(let i=F.length;i-->f0;)if(!F[i].end&&!F[i].hit&&['sk','rg','cut','imp','p'].includes(F[i].k))F.splice(i,1)}fl94(q)};one(0);for(let j=1;j<n;j++)TS.push({t:-j*.052,T:.02,go(){one(j)}})}
 // 한 명만 노리는 스킬은 바로 옆 적 셋까지 45% 로 스친다
 const SPL94=new Set([0,2,8,10,14,16])
 const HN94=[4,3,2,5,2,2,6,3,1,2,3,1,2,4,5,3,1,0,0,0]
@@ -5435,7 +5437,7 @@ function thCast(o,id,sl,ang,mine,dm=null,ex=0){let i=id-99,big=!dm&&!ex;thPre(i)
 function shuPush(o,a,d,v,t,ex={}){B.push({x:o.x+Math.cos(a)*8,y:o.y-11+Math.sin(a)*6,vx:Math.cos(a)*v,vy:Math.sin(a)*v,k:'shu',d,t,T:t,own:d?1:2,a,wk:o===P?wkV(2):o.wk||0,...ex})}
 function shuAtk(o,ang,m,d,fx,n3){let mine=d>0,wd=mine?wideK()-1:0,z=1+wd*.8;for(let u of [-1,1])shuPush(o,ang,d*.42,250,.62,{x:o.x+Math.cos(ang)*(u<0?10:2)-Math.sin(ang)*4*u,y:o.y-11+Math.sin(ang)*(u<0?8:2)+Math.cos(ang)*4*u,to:m?m.id:0,kn:u<0?0:30,pal:u<0?2:0,fx,z,wr:wd*14});if(n3)for(let u of [-.24,.24])shuPush(o,ang+u,d*.42,250,.6,{pal:2,kn:10,fx,z,wr:wd*14})}
 function shuDraw(b){let g=b.wk?'w'+b.wk:114,z=b.z||1;if(b.fx>=0){cx.save();try{orbSkin(b)}finally{cx.restore()}}b.tr=b.tr||[];if(b.tm!==tm){b.tm=tm;b.tr.unshift([b.x,b.y]);if(b.tr.length>(lowQ?5:9))b.tr.pop();if(!lowQ&&Math.random()<.3)starDust(g,b.x,b.y)}starFx(g,b.tr,b.x,b.y,z*1.02,tm*58+b.a*3,Math.min(1,b.t*9),.62)}
-function shuHit(b,m){let x=b.x+b.vx*.02,y=b.y;F.push({k:'thf',id:105,x,y,a:b.a,z:b.kn>9?.4:.28,w:0,t:THX[105][5]/THX[105][7],T:THX[105][5]/THX[105][7],vx:0,vy:0});if(b.own===1&&!b.pc&&!b.sp){b.sp=1;let c=0;near2(m.x,m.y,34,r=>{if(r!==m&&!c++){let no=noOpt;noOpt=1;try{hit(r,b.d*.45,b.a,10,0,2)}finally{noOpt=no}}})}if(S.fx[1]<0&&F.length<260)starHit(b.wk?'w'+b.wk:114,x,y,b.a+rn(-.9,.9),18)}
+function shuHit(b,m){if(b.own===1)fl94(m);let x=b.x+b.vx*.02,y=b.y;F.push({k:'thf',id:105,x,y,a:b.a,z:b.kn>9?.4:.28,w:0,t:THX[105][5]/THX[105][7],T:THX[105][5]/THX[105][7],vx:0,vy:0});if(b.own===1&&!b.pc&&!b.sp){b.sp=1;let c=0;near2(m.x,m.y,34,r=>{if(r!==m&&!c++){let no=noOpt;noOpt=1;try{hit(r,b.d*.45,b.a,10,0,2)}finally{noOpt=no}}})}if(S.fx[1]<0&&F.length<260)starHit(b.wk?'w'+b.wk:114,x,y,b.a+rn(-.9,.9),18)}
 // 손에 든 표창
 function shuHold(x,y,o){if(o.down||o.cheer||o.at>.1)return;let w=wid(o),h=hand92(o,x,y),X=h?h.x:x+(o.l?-9:9),Y=h?h.y:y-7;if(w===114)thF(114,0,X,Y,0,.4);else thW(+w.slice(1),-1,X,Y,0,.42);gleam(o.wl||1,X-7,Y-6)}
 // 기본 특기 : 표창 부채, 그림자 도약, 되돌이 표창
