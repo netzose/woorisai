@@ -708,7 +708,7 @@ function attack(auto){
  if(P.cd>0)return
  let w=S.job,wt=wpT(),vt=WEP[w][wkV()],m=foe([46*wideK(),140,150][w]),g=!auto&&(!m||hyp(m.x-P.x,m.y-P.y)>34)?lootable():null
  let ang=g&&(!m||w===0)?Math.atan2(g[1].y-4-P.y,g[1].x-P.x):m?Math.atan2(m.y-P.y,m.x-P.x):P.ang
- P.ang=ang;face(ang);P.at=.24;P.cd=[.34,.52,.36][w]/(1+optv(4))/(1+grantStat(0))/(!w&&P.wr60>tm?1.4:1);if(tbO()){let o=tm-(P.at9||-9)-P.cd;P.at9=tm;if(o>0&&o<P.cd)P.cd-=o}act('s',ang);if(w!==1&&fx30())atkFx({x:P.x,y:P.y,fx:S.fx,wk:w?0:wkV(),job:w,me:1,big:wideK()},ang)
+ P.ang=ang;face(ang);P.at=.24;P.cd=[.34,.52,.36][w]/(1+optv(4))/(1+grantStat(0))/(!w&&P.wr60>tm?1.4:1);if(tbO()){let o=tm-(P.at9||-9)-P.cd;P.at9=tm;if(o>0&&o<P.cd)P.cd-=o}act('s',ang);if(!w&&fx30())atkFx({x:P.x,y:P.y,fx:S.fx,wk:wkV(),me:1,big:wideK()},ang)
  if(g&&(!m||w===0)&&hyp(g[1].x-P.x,g[1].y-P.y)<30){chop(g);if(!m)return}
  P.wn=(P.wn||0)+1;let nth=n=>n&&P.wn%n===0
  if(w===0){sfx('swing');P.sw={t:.08,ang};if(nth(wpHas('wave'))){waveShot({...P,wk:wkV()},ang,dmgW()*.9);if(here())act('w',ang)}}
@@ -2360,7 +2360,7 @@ function net(d){ // 상대에게서 온 것. 값의 범위를 확인하고 쓴�
  if(d.k==='b'&&!host&&Array.isArray(d.l)&&d.l.length<=60){for(let a of d.l)if(Array.isArray(a)&&BUL.includes(a[4])&&[0,1,2,3].every(i=>I(a[i],-400,i<2&&isG(P.z)?1200:400)))B.push({x:a[0],y:a[1],vx:a[2],vy:a[3],k:a[4],d:cl(+a[5]||1,1,9999),t:3.2,own:0});return}
  if(d.k==='c'){if(!owned(P.z)&&!cap&&I(d.x,0,PW)&&I(d.y,0,PH))capture(d.x,d.y,true,d.h===1);return}
  if(d.k==='a'&&I(d.a,-7,7)){Q.ang=d.a;Q.job=jw94(d.w);Q.at=d.t==='s'?.24:d.t==='h'?0:.4;if(d.t==='h'&&!Q.down&&!Q.dsh)dashQ(d.a,d.n);Q.l=Math.cos(d.a)<0?1:0;Q.up=Math.sin(d.a)<-.45?1:0;let c=Math.cos(d.a),q=Math.sin(d.a)
-  if(d.t==='s'&&Q.job!==1)tagPal(()=>atkFx(Q,d.a),2)
+  if(d.t==='s'&&!Q.job)tagPal(()=>atkFx(Q,d.a),2)
   if(d.t==='s'&&Q.job===2)tagPal(()=>shuAtk(Q,d.a,null,0,Q.fx[0]),2);else if(d.t==='s'&&Q.job)B.push({x:Q.x,y:Q.y-12,vx:c*150,vy:q*150,k:'orb',fx:Q.fx[0],wc:Q.wk?WEP[1][Q.wk].slice(4,6):0,t:.6,own:2,pa:2})
   if(d.t==='k'){Q.skt=Date.now();let n=I(d.n,0,2)?Math.floor(d.n):0,v=I(d.v,1,3)?Math.floor(d.v):1;tagPal(()=>cast(Q,Q.job,n,v,d.a,false),2);if(!Q.job&&n===1){Q.dash=1;{let q=Q;setTimeout(()=>q.dash=0,260)};for(let i=0;i<16;i++)F.push({k:'p',x:Q.x+c*i*5+rnd1(7)-3,y:Q.y+q*i*5-rnd1(20),vx:0,vy:0,g:0,t:.2+i*.02,c:['#fff','#ffe9a0',GC[Q.gr]][i%3],s:2})}}
   if(d.t==='g'&&Number.isInteger(d.n)&&SKL[d.n]){Q.skt=skCt(d.n)<3?Date.now():Q.skt;{let f=()=>{let k9=PV?[P.bl,P.sh,P.shT,P.hp]:0;cast2(Q,d.n,I(d.v,1,5)?Math.floor(d.v):1,d.a,false);if(k9)[P.bl,P.sh,P.shT,P.hp]=k9};if(mates().length>3&&skCt(d.n)<3&&Z.length>5){shF(Q.x,Q.y-8,40,SKL[d.n][3]||'#fff',.4,4,0,.8);Q.at=.4}else tagPal(f,2)}}
@@ -5437,8 +5437,8 @@ function thCast(o,id,sl,ang,mine,dm=null,ex=0){let i=id-99,big=!dm&&!ex;thPre(i)
  let d=mine&&!dm?dmgW()*(ex||PWR[skLv()])*(1+.12*(sl-1))*SKP[id]*(PV?.5:1)/KS94[i]:0;if(big)F.push({k:'nm',o,x:0,y:0,vx:0,vy:0,t:1.1,T:1.1,s:SKL[id][0],c:SKL[id][3]});if(big&&mine&&skG(id)>4)cutIn(id);thNew(o,id,dm,()=>castTh(i,o,mine,d,ex))}
 // 기본 공격 : 한 번에 두 개씩. 날아가는 표창은 B 에 담긴다
 function shuPush(o,a,d,v,t,ex={}){B.push({x:o.x+Math.cos(a)*8,y:o.y-11+Math.sin(a)*6,vx:Math.cos(a)*v,vy:Math.sin(a)*v,k:'shu',d,t,T:t,own:d?1:2,a,wk:o===P?wkV(2):o.wk||0,...ex})}
-function shuAtk(o,ang,m,d,fx,n3){if(F.length<300)F.push({k:'th96',o:o===P||o.on!=null?o:null,x:o.x,y:o.y,g:wid(o),a:ang,vx:0,vy:0,t:.26,T:.26});let mine=d>0,wd=mine?wideK()-1:0,z=1+wd*.8;for(let u of [-1,1])shuPush(o,ang,d*.42,250,.62,{x:o.x+Math.cos(ang)*(u<0?10:2)-Math.sin(ang)*4*u,y:o.y-11+Math.sin(ang)*(u<0?8:2)+Math.cos(ang)*4*u,to:m?m.id:0,kn:u<0?0:30,pal:u<0?2:0,fx,z,wr:wd*14});if(n3)for(let u of [-.24,.24])shuPush(o,ang+u,d*.42,250,.6,{pal:2,kn:10,fx,z,wr:wd*14})}
-function shuDraw(b){let g=b.wk?'w'+b.wk:114,z=b.z||1;if(b.fx>=0){cx.save();try{orb24(b)||orbSkin(b)}finally{cx.restore()}}b.tr=b.tr||[];if(b.tm!==tm){b.tm=tm;b.tr.unshift([b.x,b.y]);if(b.tr.length>(lowQ?5:9))b.tr.pop();if(!lowQ&&Math.random()<.3)starDust(g,b.x,b.y)}starFx(g,b.tr,b.x,b.y,z*1.02,tm*58+b.a*3,Math.min(1,b.t*9),.62)}
+function shuAtk(o,ang,m,d,fx,n3){let mine=d>0,wd=mine?wideK()-1:0,z=1+wd*.8;for(let u of [-1,1])shuPush(o,ang,d*.42,250,.62,{x:o.x+Math.cos(ang)*(u<0?10:2)-Math.sin(ang)*4*u,y:o.y-11+Math.sin(ang)*(u<0?8:2)+Math.cos(ang)*4*u,to:m?m.id:0,kn:u<0?0:30,pal:u<0?2:0,fx,z,wr:wd*14});if(n3)for(let u of [-.24,.24])shuPush(o,ang+u,d*.42,250,.6,{pal:2,kn:10,fx,z,wr:wd*14})}
+function shuDraw(b){let g=b.wk?'w'+b.wk:114,z=(b.z||1)*.8,[c,c2]=thc(g),a=Math.atan2(b.vy,b.vx),u=Math.cos(a),v=Math.sin(a),ph=tm*46+b.a*3,al=Math.min(1,b.t*9);b.s0??=[b.x,b.y];let L=Math.min(30,hyp(b.x-b.s0[0],b.y-b.s0[1]));lit(()=>{strokeP([[b.x-u*L,b.y-v*L],[b.x-u*4,b.y-v*4]],3.2*z,c,.3*al);strokeP([[b.x-u*L*.7,b.y-v*L*.7],[b.x-u*4,b.y-v*4]],1.2*z,c2,.6*al)});for(let k=2;k>0;k--)if(L>k*6)thF(g,(((ph-k*1.5)%8)+8)%8,b.x-u*k*6,b.y-v*k*6,0,z*(1-k*.08),.2*al/k);thF(g,((ph%8)+8)%8,b.x,b.y,0,z,al)}
 function shuHit(b,m){if(b.own===1)fl94(m);let x=b.x+b.vx*.02,y=b.y;F.push({k:'thf',id:105,x,y,a:b.a,z:b.kn>9?.4:.28,w:0,t:THX[105][5]/THX[105][7],T:THX[105][5]/THX[105][7],vx:0,vy:0});if(b.own===1&&!b.pc&&!b.sp){b.sp=1;let c=0;near2(m.x,m.y,34,r=>{if(r!==m&&!c++){let no=noOpt;noOpt=1;try{hit(r,b.d*.45,b.a,10,0,2)}finally{noOpt=no}}})}if(S.fx[1]<0&&F.length<260)starHit(b.wk?'w'+b.wk:114,x,y,b.a+rn(-.9,.9),18)}
 // 손에 든 표창
 function shuHold(x,y,o){if(o.down||o.cheer||o.at>.1)return;let w=wid(o),h=hand92(o,x,y),X=h?h.x:x+(o.l?-9:9),Y=h?h.y:y-7;if(w===114)thF(114,0,X,Y,0,.4);else thW(+w.slice(1),-1,X,Y,0,.42);gleam(o.wl||1,X-7,Y-6)}
@@ -5473,10 +5473,6 @@ function face96(C,x,y,o){cx.save();cx.beginPath();cx.rect(C.ox-9,C.oy-31.5+(C.d=
 // 몸과 무기를 함께 (싸움꾼, 잔상)
 function duo96(x,y,o,key,ro,see=1){if(!isN(o.b))o={...o,o0:o.o0||o,b:to93(o.b,o.f,o.job)};let C=carry96(o,x,y,key,ro);if(!C){if(o.up&&!o.down)weapon(x,y,o);if(see)person(x,y,o);if(!o.up&&!o.down)weapon(x,y,o);return}
  let q={...o,l:C.l<0?1:0,at:o.down||o.cheer?0:o.at};if(!C.front)with96(C,x,y,q);if(see)person(x,y,o);if(C.front){with96(C,x,y,q);if(C.face&&see)face96(C,x,y,o)}}
-// 표창 던지는 순간 : 손끝에서 갈라지는 바람 두 줄
-FXN2.th96=(f,p)=>{let o=f.o||f,x=o.x+Math.cos(f.a)*9,y=o.y-11+Math.sin(f.a)*7,[c,c2]=thc(f.g),q=1-Math.pow(1-p,2.6),al=p<.35?1:(1-p)/.65,nx=-Math.sin(f.a),ny=Math.cos(f.a),ca=Math.cos(f.a),sa=Math.sin(f.a)
- lit(()=>{glow(x,y,20*(1-p*.4),c,.75*al);flare(x,y,8+13*q,c2,.85*al,f.a);for(let s of [-1,1])for(let k of [0,1]){let l=[];for(let i=0;i<=9;i++){let u=i/9,r=(8+40*q)*u*(k?.72:1),w=s*(5+k*3+13*q)*Math.sin(u*2.3+.2)*(1-u*.25);l.push([x+ca*r+nx*w,y+sa*r+ny*w*.85])}strokeP(l,(k?1.6:3.4)*(1-p*.7),k?c2:c,(k?.95:.6)*al)}shockE96(x+ca*(8+18*q),y+sa*(8+18*q),f.a,4+9*q,c2,.8*al)})}
-const shockE96=(x,y,a,R,c,al)=>{cx.save();cx.translate(x,y);cx.rotate(a);cx.scale(.4,1);shock(0,0,R,c,al,1.8,1);cx.restore()}
 
 api.zone=()=>P.z
 Object.assign(api,api9,api11,api13,api14);return api
