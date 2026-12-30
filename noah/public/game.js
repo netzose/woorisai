@@ -5269,7 +5269,7 @@ function hand92(o,x,y){let q=im92(o.b);if(!q)return null;let g=q[1].g[fr92(o)],l
 function body92(o,x,y,mine){if(!im92(o.b))return false;let q={...o,o0:o.o0||o,l:o.l},d=face46(o),bk=d===2&&!o.down&&!o.cheer,ph=o.b>=224,W=()=>{if(ph||(o.gr||0)<2||o.down)return;cx.save();cx.translate(x,y-13);cx.scale(.8,.8);cx.translate(-x,13-y);try{wings({...o,up:d===2?1:0},x,y)}finally{cx.restore()}},w=()=>{q.l=o.down||o.cheer?o.l:left92(o)?1:0;weapon(x,y,q);q.l=o.l}
  if(!bk)W();else w();put92(cx,x,y,o);if(bk)W();else{w();if(!o.down&&!o.cheer)put92(cx,x,y,o,1)}return true}
 // 고르는 창과 얼굴 그림
-const pc92=new Map();function url92(b,head){let k=b+(head?'h':''),u=pc92.get(k),q=im92(b);if(!u&&q){let [i,S]=q,e=S.f[0],E=head?cvs(80,75,g=>{g.imageSmoothingEnabled=false;let h=Math.min(34,e[3]),w=Math.round(h*80/75);g.drawImage(i,e[0]+e[4]-w/2,e[1]+(b%6===5?0:0),w,h,0,0,80,75)}):cvs(138,150,g=>{g.imageSmoothingEnabled=false;let z=b>=224?1.16:2;g.drawImage(i,e[0],e[1],e[2],e[3],69-e[4]*z,(b>=224?128:138)-e[5]*z,e[2]*z,e[3]*z)});pc92.set(k,u=E.toDataURL())}return u||''}
+const pc92=new Map();function url92(b,head){let k=b+(head?'h':''),u=pc92.get(k),q=im92(b);if(!u&&q){let [i,S]=q,e=S.f[0],E=head?cvs(80,75,g=>{g.imageSmoothingEnabled=false;let h=Math.min(34,e[3]),w=Math.round(h*80/75);let X=e[0]+e[4]-w/2,A=Math.max(X,e[0]),B=Math.min(X+w,e[0]+e[2]),z=80/w;g.drawImage(i,A,e[1],B-A,h,(A-X)*z,0,(B-A)*z,75)}):cvs(138,150,g=>{g.imageSmoothingEnabled=false;let z=b>=224?1.16:2;g.drawImage(i,e[0],e[1],e[2],e[3],69-e[4]*z,(b>=224?128:138)-e[5]*z,e[2]*z,e[3]*z)});pc92.set(k,u=E.toDataURL())}return u||''}
 const pic92=b=>{let u=url92(b);return '<span class="hCos co9">'+(u?'<img src="'+u+'" alt="">':'')+'</span>'}
 // 옷장
 let lookN=-1
