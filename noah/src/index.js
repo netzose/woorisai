@@ -14,7 +14,7 @@ const same = (a, b) => { const x = enc.encode(a), y = enc.encode(b); return x.le
 const json = (o, status = 200, head = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...head } })
 const cookie = (v, age) => ({ 'set-cookie': COOKIE + '=' + v + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + age })
 const near = { locationHint: 'apac' }
-const VER = 94 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
+const VER = 95 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
 // 핫타임 : 이 닉네임만 모든 플레이어에게 보낼 수 있다. 닉네임은 겹칠 수 없고 서버가 확인한다
 const HOT_BY = ['전설', '악마']
 // 아이디 netzose 의 모든 캐릭터도 핫타임을 보낸다. 지급 권한과 같은 기준이라, 나중에 같은 아이디로 가입해도 얻지 못한다
@@ -92,7 +92,7 @@ export class Account extends DurableObject {
   }
   born(main, c) { if (!this.kv.get('me')) this.kv.put('me', { id: main + '#' + c, pid: rnd(5), nick: '', at: Date.now(), owner: false, main, c }) }
   async cards(token) { const me = await this.who1(token); if (!me) return null; const l = this.slots(); return { c: this.kv.get('slot') || 1, l: await Promise.all(l.map(async n => ({ c: n, ...(n === 1 ? this.card() : await acct(this.env, me.id + '#' + n).card()) }))) } }
-  card() { const m = this.kv.get('me') || {}, r = { nick: m.nick || '' }; try { const d = JSON.parse(this.kv.get('save')?.data || '{}'), n = v => Number.isFinite(v) ? v : 0; r.lv = n(d.lv); r.job = d.job === 2 ? 3 : d.job ? d.sub === 2 ? 2 : 1 : 0; r.gr = n(d.gr); r.tl = n(d.tl); r.f = n(d.look?.[0]); r.b = n(d.look?.[1]) } catch (e) {} return r }
+  card() { const m = this.kv.get('me') || {}, r = { nick: m.nick || '' }; try { const d = JSON.parse(this.kv.get('save')?.data || '{}'), n = v => Number.isFinite(v) ? v : 0; r.lv = n(d.lv); r.job = d.job === 3 ? 4 : d.job === 2 ? 3 : d.job ? d.sub === 2 ? 2 : 1 : 0; r.gr = n(d.gr); r.tl = n(d.tl); r.f = n(d.look?.[0]); r.b = n(d.look?.[1]) } catch (e) {} return r }
   async drop() { const m = this.kv.get('me'); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); return m ? m.nick : '' }
   // 마지막에 연 화면만 기록할 수 있다. 두 폰이 서로의 기록을 덮어쓰지 않는다
   async load(token) { const me = await this.who(token); if (!me) return null; const prev = this.kv.get('sid') || '', sid = rnd(8); this.kv.put('sid', sid); const s = this.kv.get('save'); return { me, sid, prev, rev: s ? s.rev : 0, save: s ? s.data : null, in: this.inbox() } }
