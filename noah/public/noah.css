@@ -251,7 +251,6 @@ body.hunt main{padding:4px 0 0;max-width:500px}
 #hunt .hPick button{padding:7px 0;display:grid;place-items:center;border:2px solid transparent;border-radius:15px;background:#ffffff12}
 #hunt .hPick .on{border-color:#ffc1df;background:#ffffff2b}
 .hPick .hFace{margin:10px}
-.hBody{width:15px;height:17px;background-position:0 -16px;image-rendering:pixelated;transform:scale(2.2);margin:11px}
 .hCos{position:relative;display:block;width:56px;height:76px;margin:-6px 0}
 .hCos .hi{position:absolute;left:6px;bottom:0}
 .hCos>.hi:last-child{left:2px;bottom:30px}
@@ -345,8 +344,6 @@ body.hunt main{padding:4px 0 0;max-width:500px}
 #hBox .hDex .no b{color:#8b82b8}
 .hHero+.hWal,.hHero+.hRow{margin-top:10px}
 .hCos .of{position:absolute;left:6px;bottom:14px;width:16px;height:15px;background-position:-32px -15px;image-rendering:pixelated;zoom:2}
-.hCos .nf{position:absolute;left:10px;bottom:24px}
-.hCos .nf .hi{position:static}
 #hunt #hUs{top:206px}
 .hHero.us{background:linear-gradient(120deg,#ffb3cf,#c9b2ff);margin-bottom:10px}
 .hHero.us strong{font-size:23px;color:#4a1f45}
