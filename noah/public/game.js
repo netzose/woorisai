@@ -5206,9 +5206,9 @@ FXN2.emb79=(f,p)=>{if(!need79())return;let T=T10[48+f.i],q=p<.3?eo79(p/.3):1,al=
  smooth(()=>{cx.save();cx.translate(f.x,y);cx.rotate((1-q)*2.2*(f.i===1?-1:1)+p*.35);cx.globalAlpha=al*Math.min(1,p*9);cx.drawImage(im79,f.i*200,520,200,200,-R,-R,R*2,R*2);cx.restore()});cx.globalAlpha=1
  if(p>.2&&p<.55)lit(()=>{let k=1-Math.abs(p-.33)/.22;if(k>0){flare(f.x,y,R*1.5,'#ffffff',k*.9,.4+p);glow(f.x,y,R*.8,'#ffffff',k*.55)}})}
 // 세트와 무기가 함께 쓰는 폭발. i 0 태양, 1 심해, 2 천벌
-function boom79(i,x,y,R,k,fz=0){let T=T10[48+i],n=lowQ?.5:1;F.push({k:'emb79',i,x,y:y-16,vx:0,vy:0,t:.8,T:.8,R:R*(i===1?.4:.52)});hzBoom({k:'cir',s:['holy','water','fire'][i],x,y,R,n:Math.random()*9,me:.55})
+function boom79(i,x,y,R,k,fz=0){let T=T10[48+i],n=lowQ?.5:1;F.push({k:'emb79',i,x,y:y-16,vx:0,vy:0,t:.8,T:.8,R:R*(i===1?.4:.52)});if(i===2)fire97(x,y,R);else hzBoom({k:'cir',s:['holy','water'][i],x,y,R,n:Math.random()*9,me:.55})
  for(let j=0;j<14*n;j++){let e=j*.449,v=rn(40,110);one10(48+i,['star','bub','em'][i],x,y-10,Math.cos(e)*v,Math.sin(e)*v*.7-(i===2?26:10),rn(.5,.9),rn(1.8,3.4))}
- if(i===2)for(let d of [-1,1])F.push({k:'cut',x,y:y-12,vx:0,vy:0,w:.08,t:.24,T:.24,a:1.5708+d*.5,R:R*.8,c:T[0]});shF(x,y,R*1.2,T[0],.4,3.4,.12,SQ)
+ if(i<2)shF(x,y,R*1.2,T[0],.4,3.4,.12,SQ)
  if(k>0){let o=noOpt;noOpt=1;near2(x,y,R+6,q=>{if(q.dead||q.in>0)return;hit(q,dmgW()*k,Math.atan2(q.y-y,q.x-x),60,fz,2);if(i===0)q.bn={n:3,t:.3,d:dmgW()*.5}});noOpt=o}}
 let s79N=0,s79T=-9,s79W=0
 // 여섯 벌의 힘
@@ -5473,6 +5473,11 @@ function face96(C,x,y,o){cx.save();cx.beginPath();cx.rect(C.ox-9,C.oy-31.5+(C.d=
 // 몸과 무기를 함께 (싸움꾼, 잔상)
 function duo96(x,y,o,key,ro,see=1){if(!isN(o.b))o={...o,o0:o.o0||o,b:to93(o.b,o.f,o.job)};let C=carry96(o,x,y,key,ro);if(!C){if(o.up&&!o.down)weapon(x,y,o);if(see)person(x,y,o);if(!o.up&&!o.down)weapon(x,y,o);return}
  let q={...o,l:C.l<0?1:0,at:o.down||o.cheer?0:o.at};if(!C.front)with96(C,x,y,q);if(see)person(x,y,o);if(C.front){with96(C,x,y,q);if(C.face&&see)face96(C,x,y,o)}}
+
+// ───── VER 89 : 실제 불의 흐름을 계산해 그린 화염 (스물두 장, 0.92초)
+FXN2.fire97=(f,p)=>{let im=thImg('fl97'),i=Math.min(21,Math.floor(p*22)),s=f.R*2.25,q=Math.max(0,1-p*1.5);lit(()=>{glow(f.x,f.y+2,f.R*(1.15+.4*p),'#ff7a1e',.55*q,.5);if(p<.14)glow(f.x,f.y-f.R*.3,f.R*1.1,'#ffd890',.7*(1-p/.14))});if(!im)return;cx.save();cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.translate(f.x,f.y+f.R*.17);cx.scale(f.m,1);cx.drawImage(im,i%7*300,(i/7|0)*300,300,300,-s/2,-s*.86,s,s);cx.restore()}
+function fire97(x,y,R){F.push({k:'fire97',x,y,vx:0,vy:0,t:.92,T:.92,R,m:Math.random()<.5?-1:1});let n=lowQ?5:12;for(let i=0;i<n;i++){let e=-1.57+rn(-1.3,1.3),v=rn(50,150);F.push({k:'em',x:x+rn(-R,R)*.4,y:y-rn(2,16),vx:Math.cos(e)*v,vy:Math.sin(e)*v,g:90,w:rn(0,.12),t:rn(.5,1),T:1,c:['#ffd27a','#ff9a3a','#ff6a1e'][rnd1(3)],s:rn(1.2,2.4)})}decal(Z,'scorch',x,y,R*.95,'#ff7a1e',1.7);if(hyp(P.x-x,P.y-y)<150)shake=Math.max(shake,.18);sfx('boom2')}
+setInterval(()=>{try{if(on&&(wpT()?.[2]==='xf'||st6()===7))thImg('fl97')}catch(e){}},4e3)
 
 api.zone=()=>P.z
 Object.assign(api,api9,api11,api13,api14);return api
