@@ -1645,4 +1645,5 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 .all91 b{font-size:14px;line-height:1.25;color:#ffe9a8;white-space:nowrap;font-variant-numeric:tabular-nums}.all91 b.m{font-size:12px}.all91 b.l{font-size:10.5px;letter-spacing:-.4px}
 .all91 small{font-size:11px;line-height:1.25;color:#d9cff0;text-align:center;word-break:keep-all}
 .all91 .z{opacity:.5}
+.pk[data-k=f]{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.pk[data-k=f] button{width:auto;min-width:0}
 
