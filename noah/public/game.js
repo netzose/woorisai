@@ -3795,11 +3795,22 @@ setInterval(()=>{if(!S||!S.fx||document.hidden)return;let u=new Set,k=kA24({fx:S
 
 // ───── 자동 장착 : 새로 얻은 장비는 전투력이 오를 때, 무기는 등급이 더 높을 때 저절로 바꾼다. 잠근 장비는 건드리지 않는다
 const cpNow=()=>{opT=pkT=cpT=-9e9;return cp9()},aeB=()=>'<div class="ae25">'+sw('자동 장착','더 좋은 장비나 무기를 얻으면 저절로 바꿔요. 잠근 장비는 그대로 둬요.',S.ae,'aeSw()')+hb('지금 가장 좋은 것으로 장착','aeBest()')+'</div>'
-function eqTry(e){if(PVF())return false;let s=e.s,w=eOn(s);if(!w){S.on[s]=e.i;return true}if(w===e||w.k&&!(w.z&&w.z===e.z))return false;let a=cpNow();S.on[s]=e.i;let b=cpNow();if(EQP[s]==='spd'?ev1(e)>ev1(w)*1.001&&b>=a:b>a*1.0005)return true;S.on[s]=w.i;cpNow();return false}
+function eqTry(e){if(PVF())return false;let s=e.s,w=eOn(s);if(!w){S.on[s]=e.i;return true}if(w===e||w.k&&!(w.z&&w.z===e.z))return false;let a=cpNow();S.on[s]=e.i;let b=cpNow();if(b>a*1.0005||EQP[s]==='spd'&&b>=a*.9999&&ev1(e)>ev1(w)*1.001)return true;S.on[s]=w.i;cpNow();return false}
 function wpTry(j,i,any){let c=wkOf(j);if(!WEP[j][i]||!wpN(j,i)||i===c||WXL[i]||WXL[c]||PVF()||!any&&WEP[j][i][1]<=(c?WEP[j][c][1]:-1))return false;let J=S.job,w=S.we[j],ok=false;try{S.job=j;let a=cpNow();S.we[j]=i;ok=cpNow()>a*1.0005}finally{if(!ok)S.we[j]=w;S.job=J;cpNow()}return ok}
 function aeEnd(l,m){cpNow();P.hp=Math.min(P.hp,hpMax());save();if(on)deck();if(l.length){sfx('up');say((m||'더 좋은 것으로 바꿨어요')+' · '+l.slice(0,3).join(', ')+(l.length>3?' 외 '+(l.length-3)+'개':''))}}
-function aeAll(){let u=new Map();for(let q=0;q<2;q++)for(let s=0;s<6;s++)for(let e of S.eq.filter(e=>e.s===s).sort((a,b)=>b.g-a.g||qOf(a)-qOf(b)||b.l-a.l))if(eqTry(e))u.set(s,eNm(e));for(let j of [0,1,2]){for(let i of wpAll(j).filter(i=>wpN(j,i)).sort((a,b)=>WEP[j][b][1]-WEP[j][a][1]))if(wpTry(j,i,1))u.set('w'+j,WEP[j][i][0])}return [...u.values()]}
-let aeS=null,aeE=null,aeW=null;function aeTick(){if(!S||!S.eq||PVF())return;if(S!==aeS){aeS=S;aeE=new WeakSet(S.eq);aeW={...S.wp};return}let n=S.eq.filter(e=>!aeE.has(e)),w=Object.keys(S.wp).filter(k=>!aeW[k]);if(!n.length&&!w.length){aeW={...S.wp};return}if(busy()&&['bag','eqi','eqt','wki','frg','grd','rel','relw','fused','post','trade'].includes(boxK))return;n.forEach(e=>aeE.add(e));aeW={...S.wp};if(!S.ae)return;let l=[];for(let e of n.sort((a,b)=>a.g-b.g))if(eqTry(e))l.push(eNm(e));for(let k of w){let [j,i]=k.split('_').map(Number);if(wpTry(j,i))l.push(WEP[j][i][0])}if(l.length)aeEnd(l)}
+// 전투력이 가장 높은 장비 조합. 잠근 장비는 그대로 두고(같은 세트끼리만 바꾼다), 신발 속도는 같은 전투력일 때만 견준다
+function best105(){if(PVF())return [];let on0=S.on.slice(),C=[0,1,2,3,4,5].map(s=>{let w=eOn(s),l=S.eq.filter(e=>e.s===s);return w&&w.k?l.filter(e=>e===w||w.z&&e.z===w.z):l}),
+ val=o=>{S.on=o;opT=pkT=cpT=-9e9;let v=cp9(),e=eOn(5);return v*(1+1e-5*(e?ev1(e):0))},put=(o,s,i)=>{let q=o.slice();q[s]=i;return q}
+ // 후보 줄이기 : 칸마다 지금 조합에서 가장 좋은 여섯과, 세트마다 가장 좋은 하나
+ let top=o=>C.map((l,s)=>{let v=l.map(e=>[val(put(o,s,e.i)),e]).sort((a,b)=>b[0]-a[0]),r=v.slice(0,6).map(q=>q[1]),z=new Set;for(let [,e] of v)if(e.z&&!z.has(e.z)){z.add(e.z);if(!r.includes(e))r.push(e)}return r})
+ let climb=o=>{let v=val(o);for(let n=0;n<8;n++){let b=null,bv=v*1.00005,t=top(o);for(let s=0;s<6;s++)for(let e of t[s])if(e.i!==o[s]){let q=put(o,s,e.i),k=val(q);if(k>bv){bv=k;b=q}}
+   if(!b)for(let s=0;s<5;s++)for(let u=s+1;u<6;u++)for(let e of t[s])for(let f of t[u])if(e.i!==o[s]&&f.i!==o[u]){let q=put(put(o,s,e.i),u,f.i),k=val(q);if(k>bv){bv=k;b=q}}
+   if(!b)break;o=b;v=bv}return [v,o]}
+ let v0=val(on0),B=climb(on0.map((i,s)=>i||(C[s][0]?C[s][0].i:0)))
+ for(let z=1;z<8;z++){let n=0,o=B[1].slice();for(let s=0;s<6;s++){let l=C[s].filter(e=>e.z===z);if(l.length){n++;o[s]=l.map(e=>[val(put(o,s,e.i)),e.i]).sort((a,b)=>b[0]-a[0])[0][1]}}if(n>3){let r=climb(o);if(r[0]>B[0])B=r}}
+ S.on=B[0]>v0*1.0005||on0.some((i,s)=>!i&&B[1][s])?B[1]:on0;opT=pkT=cpT=-9e9;cp9();return S.eq.filter(e=>S.on[e.s]===e.i&&on0[e.s]!==e.i)}
+function aeAll(){let u=new Map();for(let e of best105())u.set(e.s,eNm(e));for(let j of [0,1,2]){for(let i of wpAll(j).filter(i=>wpN(j,i)).sort((a,b)=>WEP[j][b][1]-WEP[j][a][1]))if(wpTry(j,i,1))u.set('w'+j,WEP[j][i][0])}return [...u.values()]}
+let aeS=null,aeE=null,aeW=null;function aeTick(){if(!S||!S.eq||PVF())return;if(S!==aeS){aeS=S;aeE=new WeakSet(S.eq);aeW={...S.wp};return}let n=S.eq.filter(e=>!aeE.has(e)),w=Object.keys(S.wp).filter(k=>!aeW[k]);if(!n.length&&!w.length){aeW={...S.wp};return}if(busy()&&['bag','eqi','eqt','wki','frg','grd','rel','relw','fused','post','trade'].includes(boxK))return;n.forEach(e=>aeE.add(e));aeW={...S.wp};if(!S.ae)return;let l=[];if(n.some(e=>e.z))for(let e of best105())l.push(eNm(e));else for(let e of n.sort((a,b)=>a.g-b.g))if(eqTry(e))l.push(eNm(e));for(let k of w){let [j,i]=k.split('_').map(Number);if(wpTry(j,i))l.push(WEP[j][i][0])}if(l.length)aeEnd(l)}
 setInterval(aeTick,700)
 Object.assign(api,{aeSw(){S.ae=!S.ae;aeEnd(S.ae?aeAll():[]);sfx('step');keepBox()},aeBest(){let l=aeAll();aeEnd(l);if(!l.length)say('지금 착용한 것이 가장 좋아요.');keepBox()}})
 // ───── VER 28 : 새 착용 이펙트 21종 (공격·타격·발자국 여섯 가지씩, 오라 세 가지). 장면은 fx26.webp 한 장, 만드는 법은 art/fx26/make.py
