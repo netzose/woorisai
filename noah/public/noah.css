@@ -1641,3 +1641,11 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 .hTrR small{grid-column:1/-1;color:#cfc6ec}
 #hBox .hTrW{padding:10px 13px;border-radius:12px;background:#ffb84a26;color:#ffe2a8}
 
+/* VER 82 : 물건 탭의 모든 재화 */
+.all91{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:14px}
+.all91 span{display:grid;justify-items:center;align-content:start;gap:2px;padding:9px 2px 8px;border-radius:12px;background:linear-gradient(180deg,#ffffff16,#ffffff08);border:1px solid #ffffff1c;min-width:0}
+.all91 .p{display:grid;place-items:center;height:36px;font-style:normal}
+.all91 b{font-size:14px;line-height:1.25;color:#ffe9a8;white-space:nowrap;font-variant-numeric:tabular-nums}.all91 b.m{font-size:12px}.all91 b.l{font-size:10.5px;letter-spacing:-.4px}
+.all91 small{font-size:11px;line-height:1.25;color:#d9cff0;text-align:center;word-break:keep-all}
+.all91 .z{opacity:.5}
+
