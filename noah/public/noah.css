@@ -1656,3 +1656,23 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 #hJobs .jp{width:124px}@media(max-width:600px){#hJobs .jp{width:auto}}
 .hJob.w99{display:flex;align-items:center;gap:12px;grid-column:1/-1;cursor:default;text-align:left}.hJob.w99 .hIco{flex:0 0 auto;margin:0}.hJob.w99>div{min-width:0}.hJob.w99.q0 .hIco{background:linear-gradient(145deg,#ff9a78,#e8406a)}.hJob.w99.q1 .hIco,.hJob.w99.q2 .hIco{background:linear-gradient(145deg,#a78bff,#5a4ae0)}
 
+/* VER 91 : 유물 세트와 불멸 칸 */
+.z0{--z:#ff8a2e;--zt:#3f1300}.z1{--z:#5fc46a;--z1:#4aa856;--z2:#0c2413;--zt:#06210c}.z2{--z:#c765ff;--z1:#9a3ad8;--z2:#2a0838;--zt:#270036}.z3{--z:#ffd3e6;--z1:#f3b6d2;--z2:#6d3050;--zt:#5a1238}.z4{--z:#d8a85a;--z1:#8c6a3a;--z2:#1f150a;--zt:#2c1802}.z5{--z:#ffe05a;--z1:#ffcf38;--z2:#7a4a04;--zt:#4a2c00}.z6{--z:#5ab4ff;--z1:#2f7cf0;--z2:#061446;--zt:#02143c}.z7{--z:#ff4a4a;--z1:#7c0d18;--z2:#0a0305;--zt:#ffffff}
+.zn{position:absolute;left:3px;right:3px;bottom:3px;height:14px;display:grid;place-items:center;overflow:hidden;border-radius:0 0 7px 7px;font-style:normal;font-size:10.5px;font-weight:800;line-height:1;letter-spacing:-.4px;color:var(--zt);background:var(--z);box-shadow:0 -1px 0 #0008,inset 0 1px 0 #ffffff66}.z7>.zn{background:#c8141e}
+#hunt .rpg .rz>b{bottom:17px}#hunt .rpg .rz .hi,#hunt .rpg .rz .w10i{transform:translateY(-5px)}
+.rpg .z1>.bg,.rpg .z2>.bg,.rpg .z3>.bg,.rpg .z4>.bg,.rpg .z5>.bg,.rpg .z6>.bg,.rpg .z7>.bg{background:radial-gradient(70% 60% at 50% 36%,var(--z1),#0000 100%),linear-gradient(180deg,var(--z1),var(--z2) 82%)}
+.rpg .z2>.bg{background:radial-gradient(70% 60% at 50% 36%,#0000,#2a0838 100%),repeating-conic-gradient(from 45deg,#e0407a 0 25%,#7a2ad0 0 50%) 50%/22px 22px}
+.rpg .z4>.bg{background:repeating-radial-gradient(circle at 50% 42%,#0000 0 8px,#e8c07a33 8px 9.5px),radial-gradient(70% 60% at 50% 40%,var(--z1),#0000),linear-gradient(180deg,#5a4222,var(--z2) 85%)}
+.rpg .z5>.bg{background:repeating-conic-gradient(from 0deg at 50% 42%,#fff2a855 0 9deg,#0000 9deg 24deg),radial-gradient(75% 65% at 50% 40%,#ffdc58,#0000),linear-gradient(180deg,#e09a18,var(--z2) 90%)}
+.rpg .z7>.bg{background:radial-gradient(60% 50% at 50% 40%,#c8202a,#0000 100%),repeating-linear-gradient(115deg,#0000 0 7px,#ff3a3a22 7px 8.5px),linear-gradient(180deg,#4a0810,var(--z2) 80%)}
+#hunt .rpg .z1.rz,#hunt .rpg .z2.rz,#hunt .rpg .z3.rz,#hunt .rpg .z4.rz,#hunt .rpg .z5.rz,#hunt .rpg .z6.rz,#hunt .rpg .z7.rz{box-shadow:0 0 0 1px #0a0616,0 0 0 2.5px var(--z),0 0 12px var(--z),0 3px 6px #0009}
+#hunt .rpg .hCell.no.rz{box-shadow:inset 0 0 0 1.5px #56447a}#hunt .rpg .hCell.no>.zn{opacity:.45}
+.eq.ez{border-color:var(--z)!important;background:linear-gradient(180deg,var(--z1),var(--z2))!important}
+.zg91{display:flex;align-items:baseline;gap:8px;margin:16px 0 6px;padding-bottom:6px;border-bottom:1.5px solid #ffd97066}.zg91 strong{font-size:17px;color:#ffe9a8}.zg91 small{font-size:12px;color:#cfc3ee}
+.zh91{display:flex;align-items:center;gap:7px;margin:10px 0 2px}.zh91 i{width:11px;height:11px;transform:rotate(45deg);border-radius:2px;background:var(--z);box-shadow:0 0 6px var(--z)}.zh91 strong{font-size:14.5px;color:#fff}.zh91 small{margin-left:auto;font-size:12px;color:#cfc3ee}.zh91.q i{background:var(--c,#b9b0d8);box-shadow:none}.zh91.q strong{font-size:15.5px}
+.zn.m{font-size:9.5px;letter-spacing:-.7px}#hunt .rpg .rz .w10i{transform:translateY(-6px) scale(.88)}#hunt .rpg .hInv.w .rz .hi{transform:translateY(-6px) scale(.88)}
+.zT{display:inline-block;padding:2px 8px;margin:0 4px 0 0;border-radius:7px;font-style:normal;font-size:12px;font-weight:800;line-height:1.45;color:var(--zt);background:var(--z);box-shadow:inset 0 1px 0 #ffffff66}.zT.z7{background:#c8141e}
+.itP[class*=" z"]{box-shadow:0 0 0 1px #0a0616,0 0 0 3px var(--z),0 0 26px var(--z)}
+.it29.iz{background:radial-gradient(90% 120% at 0 0,color-mix(in srgb,var(--z1) 75%,#0000),#0000 70%),#140c24!important}
+.hCard.ez{border-color:var(--z)!important;background:radial-gradient(80% 60% at 50% 35%,var(--z1),#0000),linear-gradient(180deg,var(--z1),var(--z2))!important;color:#fff;text-shadow:0 1px 3px #000}
+
