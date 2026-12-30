@@ -1626,3 +1626,18 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 #hBox .wsQ small{display:block;margin:2px 0 0;font-size:13px;color:#d8cbee}
 #hunt .rpg .wsB .hTwo.tr .hbn,#hunt .rpg .wsQ .hTwo.tr .hbn{min-height:44px;font-size:14px}
 
+.hTr{display:flex;align-items:center;justify-content:center;gap:18px;margin:6px 0 12px}
+.hTr>b{font-size:26px;color:#ffc1df}
+.hTrS{display:grid;justify-items:center;gap:7px;width:104px}
+.hTrS small{color:#b9aedb;font-size:12.5px;font-weight:700}
+.hTrS strong{font-size:14px}
+#hunt .hTrS .hCell{width:82px;height:82px}
+#hunt .hTrS .hCell .hi{transform:scale(1.25)}
+.hTrR{display:grid;gap:8px;margin:0 0 10px}
+.hTrR>div{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:12px 14px;border-radius:14px;background:#ffffff14}
+.hTrR span{font-weight:700}
+.hTrR strong{font-size:17px}
+.hTrR i{font-style:normal;color:#ffc1df}
+.hTrR small{grid-column:1/-1;color:#cfc6ec}
+#hBox .hTrW{padding:10px 13px;border-radius:12px;background:#ffb84a26;color:#ffe2a8}
+
