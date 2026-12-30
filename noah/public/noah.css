@@ -1654,4 +1654,5 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 #hJobs .k3{background:linear-gradient(100deg,#127a72,#0c2c3e 62%)}
 @media(max-width:600px) and (max-height:880px){#hJobs{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}#hJobs h2{font-size:21px}#hJobs .jh{margin:4px 0 8px;font-size:12.5px}#hJobs .jc{gap:7px}#hJobs .jk{min-height:104px}#hJobs .jp{flex-basis:108px;height:108px}#hJobs .jt{padding:7px 0}#hJobs small{margin:3px 0 5px;font-size:12.5px;line-height:1.35}#hJobs .jg{min-height:48px;margin-top:10px}#hJobs .jx{min-height:40px;margin-top:7px}}
 #hJobs .jp{width:124px}@media(max-width:600px){#hJobs .jp{width:auto}}
+.hJob.w99{display:flex;align-items:center;gap:12px;grid-column:1/-1;cursor:default;text-align:left}.hJob.w99 .hIco{flex:0 0 auto;margin:0}.hJob.w99>div{min-width:0}.hJob.w99.q0 .hIco{background:linear-gradient(145deg,#ff9a78,#e8406a)}.hJob.w99.q1 .hIco,.hJob.w99.q2 .hIco{background:linear-gradient(145deg,#a78bff,#5a4ae0)}
 
