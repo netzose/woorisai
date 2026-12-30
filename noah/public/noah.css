@@ -1676,3 +1676,5 @@ body.titled #toast{top:calc(16px + env(safe-area-inset-top))}
 .it29.iz{background:radial-gradient(90% 120% at 0 0,color-mix(in srgb,var(--z1) 75%,#0000),#0000 70%),#140c24!important}
 .hCard.ez{border-color:var(--z)!important;background:radial-gradient(80% 60% at 50% 35%,var(--z1),#0000),linear-gradient(180deg,var(--z1),var(--z2))!important;color:#fff;text-shadow:0 1px 3px #000}
 
+.hDrop{grid-template-columns:62px 1fr}
+
