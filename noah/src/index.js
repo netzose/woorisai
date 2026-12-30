@@ -14,9 +14,11 @@ const same = (a, b) => { const x = enc.encode(a), y = enc.encode(b); return x.le
 const json = (o, status = 200, head = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...head } })
 const cookie = (v, age) => ({ 'set-cookie': COOKIE + '=' + v + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + age })
 const near = { locationHint: 'apac' }
-const VER = 92 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
+const VER = 93 // 화면(online.js)의 VER 와 같아야 한다. 다르면 새로 고치라고 알려 준다
 // 핫타임 : 이 닉네임만 모든 플레이어에게 보낼 수 있다. 닉네임은 겹칠 수 없고 서버가 확인한다
 const HOT_BY = ['전설', '악마']
+// 아이디 netzose 의 모든 캐릭터도 핫타임을 보낸다. 지급 권한과 같은 기준이라, 나중에 같은 아이디로 가입해도 얻지 못한다
+const hotOK = (who, root) => HOT_BY.includes(who.nick) || !!root && root.id === 'netzose' && root.at < Date.UTC(2026, 11, 28)
 function cleanHot(g) {
   if (!g || typeof g !== 'object') return null
   const o = { a: {}, h: [30, 60].includes(g.h) ? g.h : 0, o: 0, m: String(g.m || '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069]/g, ' ').trim().slice(0, 40) }
@@ -267,7 +269,7 @@ async function api(req, env, url) {
   // x-char : 화면이 지금 쓰는 캐릭터 자리(1~3). 0 은 마지막에 고른 자리, 없으면 첫째
   let ch = charNo(req.headers.get('x-char')); const main = me && acct(env, me.id); let mine = me && acct(env, charId(me.id, ch))
   if (req.method === 'GET') {
-    if (p === '/api/me') { if (!me) return json({ in: 0 }); if (ch !== 1 || req.headers.get('x-char') === '0') { ch = await main.pick(me.token, ch); if (!ch) return json({ in: 0 }, 200, cookie('', 0)); mine = acct(env, charId(me.id, ch)) } const r = await mine.load(me.token); return r ? json({ in: 1, c: ch, id: me.id, pid: r.me.pid, nick: r.me.nick, owner: r.me.owner, sid: r.sid, prev: r.prev, rev: r.rev, save: r.save, in: r.in, v: VER, hot: hotFor(await hub(env).hots(0), 0, r.me.at) }) : json({ in: 0 }, 200, cookie('', 0)) }
+    if (p === '/api/me') { if (!me) return json({ in: 0 }); if (ch !== 1 || req.headers.get('x-char') === '0') { ch = await main.pick(me.token, ch); if (!ch) return json({ in: 0 }, 200, cookie('', 0)); mine = acct(env, charId(me.id, ch)) } const r = await mine.load(me.token); return r ? json({ in: 1, hb: hotOK(r.me, r.me.main ? await main.who(me.token) : r.me) ? 1 : 0, c: ch, id: me.id, pid: r.me.pid, nick: r.me.nick, owner: r.me.owner, sid: r.sid, prev: r.prev, rev: r.rev, save: r.save, in: r.in, v: VER, hot: hotFor(await hub(env).hots(0), 0, r.me.at) }) : json({ in: 0 }, 200, cookie('', 0)) }
     if (p === '/api/hot') { const w = me && await mine.mail(me.token); return w ? json({ v: VER, in: w.in, gc: w.gc, hot: hotFor(await hub(env).hots(Math.max(0, +url.searchParams.get('q') || 0)), 0, w.me.at) }) : json({ err: 'login' }, 401) }
     if (p === '/api/chars') { const r = me && await main.cards(me.token); return r ? json({ ...r, max: CHARS }) : json({ err: 'login' }, 401) }
     if (p === '/api/find') { const n = (url.searchParams.get('n') || '').normalize('NFC').trim(); if (!me || !await main.who(me.token)) return json({ err: 'login' }, 401); return json({ ok: NICK.test(n) && (await hub(env).find([n]))[0] ? 1 : 0 }) }
@@ -312,7 +314,7 @@ async function api(req, env, url) {
   if (p === '/api/err') { if (erN(ip)) console.error('client', JSON.stringify({ v: +b.v || 0, z: line(b.z, 12), m: line(b.m, 200), s: line(b.s, 500), ua: line(req.headers.get('user-agent'), 160) })); return json({ ok: 1 }) }
   if (p === '/api/nick') { const n = typeof b.nick === 'string' ? b.nick.normalize('NFC').trim() : ''; if (!NICK.test(n)) return json({ err: 'bad' }, 400); const e = await hub(env).claim(n, who.id, who.nick); if (e) return json({ err: e }, 409); await a.setNick(n); return json({ ok: 1, nick: n }) }
   if (p === '/api/hot') {
-    if (!HOT_BY.includes(who.nick)) return json({ err: 'no' }, 403); const g = cleanHot(b.g); if (!g) return json({ err: 'bad' }, 400)
+    if (!hotOK(who, who.main ? await main.who(me.token) : who)) return json({ err: 'no' }, 403); const g = cleanHot(b.g); if (!g) return json({ err: 'bad' }, 400)
     const r = await hub(env).hotAdd(who.nick, JSON.stringify(g)); hotAt = 0; return r.err ? json(r, 429) : json({ ok: 1, q: r.q, n: await hub(env).people() })
   }
   if (p === '/api/password') { if (!KEY.test(b.key) || !KEY.test(b.old)) return json({ err: 'bad' }, 400); const r = await main.setKey(me.token, b.old, b.key, ip); return r.err ? json(r, r.err === 'slow' ? 429 : 401) : json({ ok: 1 }, 200, cookie(me.id + '.' + r.token, KEEP / 1e3)) }
